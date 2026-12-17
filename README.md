@@ -1,4 +1,4 @@
-<p align="center"><img src=".claude-plugin/icon.png" width="128" alt="Montaigne: a quill on a sheet of paper"></p>
+<p align="center"><img src=".claude-plugin/icon.png" width="200" alt="Montaigne, the AI blog engine: Michel de Montaigne with a quill and a glowing book"></p>
 
 # Montaigne
 
@@ -69,6 +69,7 @@ and follow the pipeline: `idea → planner → research → writer → illustrat
 ## Documentation
 
 - [User guide](docs/guide.md): setup, the profile, the style guide, the pipeline, the channels
+- [The post pipeline](docs/pipeline.md): each step in detail, and what every skill reads and writes
 - [Development](docs/development.md): how the plugin works, developing it, adding a platform or
   a channel
 

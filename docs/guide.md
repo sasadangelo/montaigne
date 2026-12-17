@@ -143,6 +143,7 @@ The data model is in [`references/roadmap.md`](../references/roadmap.md).
 
 Tips:
 
+- Every step in detail, and what each skill reads and writes: [the post pipeline](pipeline.md).
 - Before step 4, add your own articles and notes to `notes.md`: the writer reads them first.
 - You can skip steps: write the draft yourself and start from the review, or skip the research
   for a personal post.

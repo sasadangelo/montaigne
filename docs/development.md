@@ -66,7 +66,7 @@ montaigne/
 │   └── jekyll/
 │       ├── PLATFORM.md      # Jekyll conventions the skills follow
 │       └── _plugins/        # optional Jekyll plugins installed in a blog
-└── docs/                    # user guide, this file, icon source
+└── docs/                    # user guide, pipeline, this file
 ```
 
 ## 3. Design principles
