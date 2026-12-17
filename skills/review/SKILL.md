@@ -41,7 +41,8 @@ For each violation note the severity, the line number and the exact fix.
 **Structure**
 - [ ] The post follows the style guide's "Structure" and "Post template" sections: the sections
       it requires are there, at the right heading level, in order.
-- [ ] The closing block (`style.closing_block`) appears exactly once, at the end, word for word.
+- [ ] The closing block (`style.closing_block`) appears exactly once, at the end, word for word,
+      with its `<placeholders>` filled in for this post.
 - [ ] Series posts: the links to the previous and next post that the style guide requires.
 
 **Headings**
@@ -143,8 +144,10 @@ guide's "Publishing a draft":
    imported from Medium, add `medium: true` to the front matter: the Medium edition page is built
    for it.
 3. Add or update the post's series in the series index, if the profile names one.
-4. Set the roadmap entry to `status: published`.
-5. Tell the user: where the post is, that it goes live after the site is built and deployed
+4. Do the extra steps of the style guide's "Publishing" section, if it has any (for example,
+   add the post to a page that lists the posts or the books).
+5. Set the roadmap entry to `status: published`.
+6. Tell the user: where the post is, that it goes live after the site is built and deployed
    (commit and push when they ask), and the next steps: `/montaigne:medium-mirror <slug>` when
    mirroring on Medium is on, and `/montaigne:social <slug>`.
 

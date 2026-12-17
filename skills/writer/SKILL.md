@@ -30,12 +30,17 @@ Produce the complete file: front matter and full body.
 - **Template:** follow the style guide's "Post template" exactly: front matter fields, hero image
   line, sections, and the closing. Write in `blog.language`.
 - **Closing block:** when `style.closing_block` is not empty, end the post with it, word for
-  word, after a `---` line.
+  word, after a `---` line. Fill in its `<placeholders>` (for example `<book title>`) for this
+  post.
 - **Voice, tone, structure, formatting, series, length:** apply the style guide's sections.
 - **Links:** internal links in the platform's format (see the platform guide); external links
   with descriptive text, to the sources of every number or claim.
-- **Hero image:** reference `<images_dir>/<slug>-hero.svg` in the front matter and the body,
-  even though the file does not exist yet: the illustrator skill draws it next.
+- **Hero image:** depends on `illustrations.hero` in the profile.
+  - `svg`: reference `<images_dir>/<slug>-hero.svg` where the post template has the hero, even
+    though the file does not exist yet: the illustrator skill draws it next.
+  - `photo`: the author provides the picture. Use the path and format the post template shows
+    (for example `<images_dir>/<slug>.jpg`) and list the missing file in the summary.
+  - `none`: no hero.
 - **Diagrams:** where a diagram would replace prose the reader has to imagine, put the image line
   for `<images_dir>/<slug>-<concept>.svg` with a descriptive alt text, and list it in the summary
   for the illustrator.

@@ -20,12 +20,15 @@ What comes from the profile, never from memory or habit:
 | Folders and files | `platform.posts_dir`, `drafts_dir`, `images_dir`, `roadmap`, `series_index` |
 | Series front matter key | `platform.series_key` |
 | Allowed categories | `categories` |
-| Closing block of every post | `style.closing_block` |
+| Closing block of every post | `style.closing_block` (`<placeholders>` filled in per post) |
+| Who makes the hero image | `illustrations.hero`: `svg` (the illustrator), `photo` (the author), `none` |
 | Strategy document | `editorial_plan` (optional) |
 | Illustration size and colours | `illustrations.*` |
 | Research folder | `research.dir` |
 | Channels and their settings | `channels.<name>`; only `enabled: true` ones are used |
 
-A post's public URL is `<blog.url>/<slug>/` unless the platform guide says otherwise.
+A post's public URL is `<blog.url>` followed by `platform.permalink` resolved for the post, as
+the platform guide's "Post URL" section explains (with the default `/:slug/`:
+`<blog.url>/<slug>/`).
 
 Write posts in `blog.language`. Talk to the user in the language they write in.

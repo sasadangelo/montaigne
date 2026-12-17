@@ -43,7 +43,10 @@ check its detection rule (`_config.yml` plus a `Gemfile` that mentions Jekyll).
 Collect defaults before asking anything. Note where each value came from.
 
 1. **`_config.yml`:** `title`, `url` + `baseurl` (the blog's URL), `description`, `author`
-   (name), and `plugins:`.
+   (name), `permalink`, and `plugins:`. Check the URL against where the site is really
+   published (for GitHub Pages, `gh api repos/<owner>/<repo>/pages`): a wrong `url` in
+   `_config.yml` is worth telling the user, since it breaks the sitemap, the feed and link
+   previews.
 2. **Folders:** confirm `_posts/`, `_drafts/` and the images folder (`assets/img/`,
    `assets/images/` or `images/`: whichever holds the posts' images).
 3. **Posts:** count the files in `_posts/`. Read the front matter of all of them (a quick scan
@@ -52,9 +55,14 @@ Collect defaults before asking anything. Note where each value came from.
    - the **series key**, if posts share a key like `post_series_id` or `series`;
    - the **front matter fields** the recent posts always have (and the `author` value);
    - how the **hero image** is written (path, Kramdown attributes such as
-     `{:width="760" height="400" .responsive_img}`);
+     `{:width="760" height="400" .responsive_img}`), and what it is: SVG drawings
+     (`illustrations.hero: svg`), photos or covers the author provides (`photo`), or none;
    - a **closing block**: text that ends every recent post the same way (a call to action,
-     a disclaimer). Copy it exactly;
+     a disclaimer). Copy it exactly. When it changes from post to post only in a few words
+     (a book title, an author), write those as `<placeholders>`;
+   - how **tags** are used, when they carry meaning (authors, books, themes);
+   - **pages updated at every post** (an index of books, series or topics that links the
+     posts): they go in the style guide's "Publishing" section;
    - whether posts have an H1 or a date line in the body, or the layout prints them;
    - the **language** of the posts.
 4. **Roadmap:** does `_data/roadmap.yml` (or another editorial calendar) exist? How many
@@ -113,7 +121,8 @@ Create the `.montaigne/` folder.
 
 1. **`.montaigne/profile.yml`:** start from `${CLAUDE_PLUGIN_ROOT}/templates/profile.yml`,
    keep its comments, and fill in every value from Steps 3–4. Set `platform.image_attributes`
-   to the Kramdown attributes the posts put after the hero image (empty if none).
+   to the Kramdown attributes the posts put after the hero image (empty if none),
+   `platform.permalink` to the `permalink:` of `_config.yml`, and `illustrations.hero`.
    Store the closing block in `style.closing_block` as a YAML literal block (`|`), exactly as
    the posts have it.
 2. **`.montaigne/style.md`:** start from `${CLAUDE_PLUGIN_ROOT}/templates/style.md` and replace

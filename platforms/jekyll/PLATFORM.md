@@ -6,8 +6,9 @@ come from the profile (`platform.*`).
 
 ## Detection
 
-A repository is a Jekyll blog when it has a `_config.yml` and a `Gemfile` that
-mentions `jekyll` (or `github-pages`). The onboarding reads `_config.yml` for
+A repository is a Jekyll blog when it has a `_config.yml` and Jekyll among its gems: the
+`Gemfile` mentions `jekyll` or `github-pages`, or it only says `gemspec` and the `.gemspec`
+depends on `jekyll` (a theme repository used as a blog), or `Gemfile.lock` lists `jekyll`. The onboarding reads `_config.yml` for
 defaults: `title`, `url` + `baseurl`, `description`, `author`, and the plugins
 in `plugins:`.
 
@@ -20,6 +21,24 @@ in `plugins:`.
 | Images and diagrams | `<images_dir>/<slug>-hero.svg`, `<images_dir>/<slug>-<concept>.svg` |
 | Editorial calendar | `<roadmap>` (YAML list; see the calendar skill) |
 | Series index (optional) | `<series_index>`, e.g. `_data/post_sidebar.yml` |
+
+## Post URL
+
+A post's public URL is `<blog.url>` followed by `platform.permalink` (copied from the
+`permalink:` of `_config.yml`), with these placeholders resolved from the post:
+
+| Placeholder | Value |
+| --- | --- |
+| `:slug`, `:title` | the file name without the date and `.md` (or the `slug:` front matter) |
+| `:categories` | the post's categories, lowercased, joined with `/`; spaces stay, written `%20` in a URL |
+| `:year`, `:month`, `:day` | from the date in the file name (or the `date:` front matter) |
+
+Named permalinks: `pretty` is `/:categories/:year/:month/:day/:title/`, `date` (Jekyll's
+default when `permalink:` is missing) is `/:categories/:year/:month/:day/:title:output_ext`.
+If the site is built locally (`_site/`), check the result against it.
+
+Example: permalink `/:categories/:title/`, categories `[Self Help]`, file
+`2025-06-08-ego-nemico.md` → `<blog.url>/self%20help/ego-nemico/`.
 
 ## Front matter
 
@@ -36,9 +55,12 @@ Jekyll fields:
 
 ## Markup
 
-- **Internal links:** `{{ site.baseurl }}/<slug>/` (or `{% post_url YYYY-MM-DD-<slug> %}`),
-  never the hard-coded domain, so the link works with any `baseurl`.
-- **Images:** `![Alt text]({{ site.baseurl }}/<images_dir>/<file>)`. Kramdown attribute lists
+- **Internal links:** `{{ site.baseurl }}{% post_url YYYY-MM-DD-<slug> %}`, which follows any
+  permalink, or the post's path (see "Post URL") through `relative_url`, as in
+  `{{ "/<path>/" | relative_url }}`. Never the hard-coded domain, and never a bare `/<path>`
+  when `_config.yml` sets a `baseurl`: copy what the blog's posts do.
+- **Images:** `![Alt text]({{ site.baseurl }}/<images_dir>/<file>)`; with a `baseurl`, a bare
+  `/<images_dir>/<file>` is broken. Kramdown attribute lists
   such as `{:width="760" height="400" .responsive_img}` go right after the image when the
   theme uses them: copy what the blog's existing posts do.
 - **Liquid:** `{{ }}` and `{% %}` in a post are executed. To show them literally in a code

@@ -110,7 +110,9 @@ the planner shapes outlines with it.
 
 It is yours: edit it whenever your style changes, or ask `/montaigne:style` to refresh it from
 your latest posts. The closing block (a call to action, a disclaimer) lives in the profile,
-`style.closing_block`, because scripts append it too.
+`style.closing_block`, because scripts append it too. Words that change from post to post,
+such as the title of the book a post is about, are written as `<placeholders>` and filled in
+by the writer.
 
 ## 5. The roadmap
 

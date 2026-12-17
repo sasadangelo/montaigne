@@ -16,7 +16,9 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/profile.md`. The channels to write for 
 `enabled: true` in `channels`; ignore the others unless the user explicitly asks for one. Medium
 is not handled here: it gets the whole article through the medium-mirror skill.
 
-The post's URL is `<blog.url>/<slug>/`. Write each channel's text in `blog.language`.
+The post's URL is `<blog.url>` followed by the profile's `platform.permalink` resolved for the
+post (the platform guide's "Post URL" section explains how). Write each channel's text in
+`blog.language`.
 
 ## Step 1 — Load the source post
 

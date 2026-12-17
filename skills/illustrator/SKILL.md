@@ -18,7 +18,9 @@ Why SVG drawn by hand rather than generated images:
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/profile.md`. From the profile take
 `illustrations.width` (the column width, default 760), `illustrations.hero_height` (default
-400), `illustrations.palette`, and `platform.images_dir`. If the blog already has SVG
+400), `illustrations.palette`, `illustrations.hero`, and `platform.images_dir`. Draw the hero
+only when `illustrations.hero` is `svg`: with `photo` the author provides it, with `none` there
+is none, and this skill draws the inline diagrams only. If the blog already has SVG
 illustrations, open two or three recent ones and keep their look: they are the reference.
 
 ## Design system

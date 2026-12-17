@@ -25,6 +25,7 @@ author:
 
 platform:
   name: jekyll                          # supported: jekyll
+  permalink: /:slug/                    # the posts' permalink pattern, copied from _config.yml (see PLATFORM.md, "Post URL")
   posts_dir: _posts                     # published posts
   drafts_dir: _drafts                   # drafts
   images_dir: assets/img                # hero images and diagrams
@@ -40,12 +41,15 @@ categories:                             # the only values allowed in a post's ca
 style:
   guide: .montaigne/style.md            # voice, tone, structure, front matter, post template
   reference: .montaigne/style-reference.md   # optional annotated examples from the posts
-  # Text appended at the end of every post, exactly as written. Leave empty for none.
+  # Text that ends every post. Copied word for word, except <placeholders> in angle
+  # brackets, which the writer fills in for each post (e.g. <book title>). Leave
+  # empty for none.
   closing_block: ""
 
 editorial_plan: ""                      # optional strategy document, e.g. docs/editorial-plan.md
 
 illustrations:
+  hero: svg                             # svg: the illustrator draws the hero; photo: the author provides it (a photo, a book cover); none
   width: 760                            # width in px of the blog's content column
   hero_height: 400
   palette: default                      # "default" or a list of hex colours, primary first

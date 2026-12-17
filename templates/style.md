@@ -94,3 +94,8 @@ categories:
 ## 10. What to avoid
 
 - The habits to remove when reviewing a post.
+
+## 11. Publishing
+
+- Extra steps when a post is published, besides moving it to the posts folder: for example
+  adding it to a page that lists the posts or the books. Leave "None" when there are none.
