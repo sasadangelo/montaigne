@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-17
 
 - **Research starts from the author's input.** The planner asks for the author's angle and the
   sources they have in mind. The research skill collects them, with links and notes from the
