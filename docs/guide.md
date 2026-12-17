@@ -39,7 +39,7 @@ collaborator, or every machine you write on, gets the same settings.
 
 ## 2. Setup
 
-1. Install the plugin (see the [README](../README.md#install)).
+1. Install the plugin (see the [README](https://github.com/sasadangelo/montaigne/blob/main/README.md#install)).
 2. Open Claude Code in your blog's repository.
 3. Run `/montaigne:onboarding`.
 
@@ -64,7 +64,7 @@ already has a profile it asks what you want to change.
 ## 3. The profile
 
 `.montaigne/profile.yml` holds every setting the skills need. The full annotated template is in
-the plugin, [`templates/profile.yml`](../templates/profile.yml). The sections:
+the plugin, [`templates/profile.yml`](https://github.com/sasadangelo/montaigne/blob/main/templates/profile.yml). The sections:
 
 | Section | What it is for |
 | --- | --- |
@@ -124,7 +124,7 @@ calendar skill shows it:
 /montaigne:calendar what is published but not distributed?
 ```
 
-The data model is in [`references/roadmap.md`](../references/roadmap.md).
+The data model is in [`references/roadmap.md`](https://github.com/sasadangelo/montaigne/blob/main/references/roadmap.md).
 
 ## 6. Writing a post, step by step
 
@@ -186,7 +186,7 @@ Two directions:
 
 Both Jekyll plugins need the blog to be built by its own workflow (GitHub Actions, Netlify, a
 local build): the classic GitHub Pages build does not run custom plugins. The platform guide,
-[`platforms/jekyll/PLATFORM.md`](../platforms/jekyll/PLATFORM.md), has the workflow steps.
+[`platforms/jekyll/PLATFORM.md`](https://github.com/sasadangelo/montaigne/blob/main/platforms/jekyll/PLATFORM.md), has the workflow steps.
 
 ## 9. Good practices
 

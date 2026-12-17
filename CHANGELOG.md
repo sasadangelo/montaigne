@@ -16,3 +16,5 @@ and made generic.
 - **Jekyll plugins:** `medium_edition.rb` (pages for Medium's importer) and `social_image.rb`
   (PNG link previews for SVG hero images).
 - **Scripts** run with `uv`, their dependencies declared inline.
+- **Documentation:** user guide, post pipeline and development guide, also published as a
+  site on GitHub Pages.

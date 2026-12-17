@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} – {% endif %}Montaigne</title>
+  <meta name="description" content="{{ site.description }}">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="topbar">
+  <a class="brand" href="./"><img src="icon.png" alt="">Montaigne</a>
+  <span class="links">
+    <a href="guide.html">Guide</a>
+    <a href="pipeline.html">Pipeline</a>
+    <a href="development.html">Development</a>
+    <a href="https://github.com/sasadangelo/montaigne">GitHub</a>
+  </span>
+</nav>
+<main class="doc">
+{{ content }}
+  <footer>
+    Montaigne is open source under the MIT license. ·
+    <a href="https://github.com/sasadangelo/montaigne">Source and support</a>
+  </footer>
+</main>
+</body>
+</html>

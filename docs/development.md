@@ -66,8 +66,17 @@ montaigne/
 │   └── jekyll/
 │       ├── PLATFORM.md      # Jekyll conventions the skills follow
 │       └── _plugins/        # optional Jekyll plugins installed in a blog
-└── docs/                    # user guide, pipeline, this file
+└── docs/                    # the site on GitHub Pages (sasadangelo.github.io/montaigne)
+    ├── index.html           # home page
+    ├── guide.md, pipeline.md, development.md   # the guides, rendered as site pages
+    ├── _layouts/page.html   # layout of the guide pages
+    ├── _config.yml
+    └── style.css, icon.png
 ```
+
+The guides are plain Markdown, readable on GitHub too: GitHub Pages renders them with
+`_layouts/page.html` and turns links between `.md` files into links between pages. Link files
+outside `docs/` with their full GitHub URL, since they are not part of the site.
 
 ## 3. Design principles
 

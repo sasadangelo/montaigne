@@ -1,11 +1,33 @@
-<p align="center"><img src=".claude-plugin/icon.png" width="200" alt="Montaigne, the AI blog engine: Michel de Montaigne with a quill and a glowing book"></p>
+# Montaigne 🪶 — Your AI blog engine, inside Claude Code
 
-# Montaigne
+<p align="center">
+  <img src="docs/icon.png" alt="Montaigne, the AI blog engine: Michel de Montaigne with a quill and a glowing book" width="260">
+</p>
 
-**A blog engine for Claude Code.** Montaigne runs your blog's whole lifecycle with you: it
-evaluates ideas, plans posts, researches them, writes drafts in *your* style, draws the
-diagrams, reviews and publishes, keeps the editorial calendar, and prepares the posts that
-promote each article on X, Substack, LinkedIn, Instagram, Facebook and Medium.
+Montaigne is a blog-engine plugin for [Claude Code](https://code.claude.com). It runs your
+blog's whole lifecycle with you: it evaluates ideas, plans posts, researches them, writes drafts
+in *your* style, draws the diagrams, reviews and publishes, keeps the editorial calendar, and
+prepares the posts that promote each article on X, Substack, LinkedIn, Instagram, Facebook and
+Medium.
+
+<p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-1b2a52?style=flat-square" alt="Version 0.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-b8892a?style=flat-square" alt="MIT license"></a>
+  <a href="https://code.claude.com/docs/en/plugins"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D97757?style=flat-square" alt="Claude Code plugin"></a>
+  <a href="docs/development.md#6-scripts"><img src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
+  <a href="https://jekyllrb.com"><img src="https://img.shields.io/badge/platform-Jekyll-CC0000?style=flat-square&logo=jekyll&logoColor=white" alt="Platform: Jekyll"></a>
+  <a href="docs/guide.md#7-promoting-a-post"><img src="https://img.shields.io/badge/channels-Medium%20%C2%B7%20Substack%20%C2%B7%20X%20%C2%B7%20more-000000?style=flat-square" alt="Channels: Medium, Substack, X and more"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#what-it-does">Features</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="docs/development.md">Development</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://sasadangelo.github.io/montaigne/">Site</a>
+</p>
 
 > Michel de Montaigne invented the essay in 1580: writing in the first person to make sense of
 > what you know. A blog is the same idea, four centuries later.
@@ -67,6 +89,8 @@ and follow the pipeline: `idea → planner → research → writer → illustrat
 `/montaigne:blog` lists every command.
 
 ## Documentation
+
+Also on the [Montaigne site](https://sasadangelo.github.io/montaigne/).
 
 - [User guide](docs/guide.md): setup, the profile, the style guide, the pipeline, the channels
 - [The post pipeline](docs/pipeline.md): each step in detail, and what every skill reads and writes

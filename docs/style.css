@@ -1,0 +1,75 @@
+:root {
+  --bg: #f8f3e7;
+  --text: #1d1a16;
+  --muted: #6a5f52;
+  --accent: #1b2a52;
+  --gold: #b8892a;
+  --card: #fffdf7;
+  --border: #e6dcc6;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1526;
+    --text: #ede6d8;
+    --muted: #a9a08f;
+    --accent: #e3c46a;
+    --gold: #d4af37;
+    --card: #172038;
+    --border: #2a3552;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 0 1rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 46rem; margin: 0 auto; padding: 3rem 0 4rem; }
+header { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 2rem; }
+header img { width: 112px; height: 112px; flex: none; }
+h1, h2, h3 { font-family: var(--serif); color: var(--accent); }
+h1 { margin: 0; font-size: 2.6rem; letter-spacing: .01em; }
+header h1 + p { margin: .25rem 0 0; color: var(--muted); font-size: 1.1rem; }
+h2 { margin-top: 2.5rem; border-bottom: 2px solid var(--gold); padding-bottom: .25rem; }
+h3 { margin-top: 2rem; }
+a { color: var(--accent); }
+blockquote { margin: 1.5rem 0; padding: .75rem 1rem; background: var(--card); border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; font-family: var(--serif); font-size: 1.05rem; }
+blockquote p { margin: .25rem 0; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+pre { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; overflow-x: auto; }
+pre code { font-size: 1em; }
+:not(pre) > code { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: .05em .3em; }
+.highlight { background: none; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; display: block; overflow-x: auto; }
+.table-wrap { overflow-x: auto; }
+.table-wrap table { display: table; }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
+
+/* Top bar of the guide pages */
+.topbar { max-width: 46rem; margin: 0 auto; padding: 1rem 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border-bottom: 1px solid var(--border); }
+.topbar .brand { display: flex; align-items: center; gap: .5rem; font-family: var(--serif); font-size: 1.25rem; font-weight: 700; color: var(--accent); text-decoration: none; }
+.topbar .brand img { width: 36px; height: 36px; }
+.topbar .links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .95rem; }
+.topbar .links a { text-decoration: none; }
+.topbar .links a:hover { text-decoration: underline; }
+main.doc { padding-top: 2rem; }
+
+/* Home page */
+.pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 1rem 0; padding: 0; list-style: none; }
+.pipeline li { padding: .3rem .75rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; font-size: .95rem; }
+.pipeline li + li::before { content: "→"; margin: 0 .55rem 0 -.2rem; color: var(--gold); }
+.pipeline li { position: relative; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 1rem 0 0; }
+.card { display: flex; flex-direction: column; gap: .35rem; padding: 1.25rem 1.25rem 1.1rem; background: var(--card); border: 1px solid var(--border); border-top: 4px solid var(--gold); border-radius: 14px; color: var(--text); text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.card:hover, .card:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0, 0, 0, .12); }
+.card-icon { font-size: 1.8rem; line-height: 1; }
+.card-title { margin-top: .35rem; font-family: var(--serif); color: var(--accent); font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+.card-text { flex: 1; font-size: .95rem; }
+.card-button { align-self: flex-start; margin-top: .6rem; padding: .45rem .95rem; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 600; font-size: .95rem; }
+.card:hover .card-button { background: var(--gold); }
+td code { white-space: nowrap; }

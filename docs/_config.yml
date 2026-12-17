@@ -1,0 +1,13 @@
+# GitHub Pages site for Montaigne (https://sasadangelo.github.io/montaigne/).
+# index.html is a static page; the guides are the Markdown files in this folder, rendered with
+# _layouts/page.html. GitHub Pages turns links between .md files into links between pages.
+title: Montaigne
+description: The AI blog engine, inside Claude Code.
+markdown: kramdown
+kramdown:
+  input: GFM
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: page
