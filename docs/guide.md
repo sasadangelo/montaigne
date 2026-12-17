@@ -134,7 +134,7 @@ The data model is in [`references/roadmap.md`](https://github.com/sasadangelo/mo
 | --- | --- | --- | --- |
 | 1 | `/montaigne:idea <topic>` | Duplicate check, score on 5 dimensions, verdict | new entry, `idea` |
 | 2 | `/montaigne:planner <topic>` | Outline, front matter, series placement, hero brief | `planned` |
-| 3 | `/montaigne:research <topic>` | 5 reference articles and `notes.md` in `.montaigne/research/<slug>/` | — |
+| 3 | `/montaigne:research <topic> [links, notes]` | Your links fetched, 5 reference articles, `notes.md` in `.montaigne/research/<slug>/` | — |
 | 4 | `/montaigne:writer <topic>` | Complete draft in `_drafts/<slug>.md` | `draft` |
 | 5 | `/montaigne:illustrator <slug>` | Hero image and diagrams as SVG, embedded in the draft | — |
 | 6 | `/montaigne:review <slug>` | Fix list, quality score; fixes applied on request | — |
@@ -153,7 +153,10 @@ Tips:
   ```shell
   claude mcp add tavily --scope user -e TAVILY_API_KEY=<your key> -- npx -y tavily-mcp
   ```
-- Before step 4, add your own articles and notes to `notes.md`: the writer reads them first.
+- Give the research your own input: your angle, your experience, links you already know. Tell
+  the planner, add them to the command (`/montaigne:research <slug> <links and notes>`), or
+  write them in `.montaigne/research/<slug>/seed.md`. The researcher starts from them, and the
+  writer reads them first. Running the research again keeps them.
 - You can skip steps: write the draft yourself and start from the review, or skip the research
   for a personal post.
 - The skills also start without the command when your request matches ("write the post we

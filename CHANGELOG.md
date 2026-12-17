@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Research starts from the author's input.** The planner asks for the author's angle and the
+  sources they have in mind. The research skill collects them, with links and notes from the
+  command's arguments and the conversation, in `<research.dir>/<slug>/seed.md` (which the
+  author can also write by hand). The researcher fetches the author's links (`user_*.txt`),
+  steers the search with the angle, and fills the "Your articles" and "Your notes" sections
+  instead of leaving them empty. Running the research again keeps the author's entries; the
+  writer fetches links added to `notes.md` afterwards.
+
 ## 0.1.0 — 2026-12-17
 
 First version, extracted from the blog skills of [Code4Projects](https://code4projects.org)

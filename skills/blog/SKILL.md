@@ -23,7 +23,7 @@ style guide; every other skill needs them.
 | `/montaigne:advisor` | Strategic review, content gaps, direction, channel strategy |
 | `/montaigne:idea <topic>` | Evaluate an idea: approve, reject or transform |
 | `/montaigne:planner <topic>` | Plan an approved idea: outline, front matter, series |
-| `/montaigne:research <topic>` | References, data and competitor gaps for the post |
+| `/montaigne:research <topic> [links, notes]` | Your links and notes, references, data and competitor gaps |
 | `/montaigne:writer <topic>` | Write the draft in the blog's style |
 | `/montaigne:illustrator <slug>` | Draw the hero image and diagrams (SVG) |
 | `/montaigne:review <slug>` | Check the draft, fix it, publish it |
@@ -46,7 +46,7 @@ idea → planner → research → writer → illustrator → review → publish 
 | --- | --- | --- |
 | 1. Evaluate the idea | idea | approve / reject / transform; roadmap entry |
 | 2. Plan | planner | outline, front matter, series placement; `planned` |
-| 3. Research | research | `<research.dir>/<slug>/notes.md` and 5 reference articles |
+| 3. Research | research | `<research.dir>/<slug>/` with your seed, 5 reference articles and `notes.md` |
 | 4. Write | writer | `<drafts_dir>/<slug>.md`; `draft` |
 | 5. Illustrate | illustrator | `<slug>-hero.svg` and diagrams in `<images_dir>` |
 | 6. Review | review | fix list and score; fixes applied |

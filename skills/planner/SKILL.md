@@ -22,7 +22,14 @@ outline and front matter follow its "Structure", "Post template" and "Front matt
    - target audience level: beginner / intermediate / advanced;
    - standalone or part of a series (existing or new);
    - a companion code repository, data set or example, if the post needs one;
-   - the scheduled publication date.
+   - the scheduled publication date;
+   - the author's angle: what they want to say that other articles do not, and the first-hand
+     experience behind it (projects, results, mistakes);
+   - sources the author already has in mind: links, documentation, books, their own earlier
+     posts.
+
+   The angle and sources are optional: if the author has none, write "—" and go on. The
+   research skill starts from them.
 
 ## Step 2 — Series context
 
@@ -61,6 +68,12 @@ If the post belongs to a series:
 Previous: [title + slug, or —]
 This post: [title]
 Next: [title + slug, or — (TBD)]
+
+### Author's angle
+[The author's thesis and first-hand experience, in their words, or —]
+
+### Author's sources
+- [links, documentation or books the author named, or —]
 
 ### Opening hook
 [The problem or scenario that opens the post, in 1–2 sentences]

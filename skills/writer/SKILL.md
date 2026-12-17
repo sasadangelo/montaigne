@@ -18,10 +18,13 @@ platform guide for the markup of links, images and front matter.
 1. Take the post plan from the conversation, or ask the user to paste it.
 2. If the post belongs to a series, read 1–2 adjacent posts to match their tone and get the
    cross-references right.
-3. **Research bundle:** if `<research.dir>/<slug>/notes.md` exists, read it and the articles in
-   `articles/`. Use their data (with sources), technical points and competitor gaps. Read the
-   user's own articles and notes in it first: they take precedence. If there is no bundle, write
-   from the plan and your own knowledge without mentioning it.
+3. **Research bundle:** if `<research.dir>/<slug>/notes.md` exists, read it, `seed.md`, and the
+   articles in `articles/`. Read the author's input first: `seed.md`, the "Your articles and
+   resources" and "Your notes" sections, and the `user_*.txt` articles. It takes precedence: the
+   author's angle is the post's thesis, their experience its examples. If the author added a
+   link to `notes.md` after the research and no `user_*.txt` holds it, fetch it now. Then use
+   the reference articles' data (with sources), technical points and competitor gaps. If there
+   is no bundle, write from the plan and your own knowledge without mentioning it.
 
 ## Step 2 — Write the draft
 

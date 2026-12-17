@@ -18,7 +18,7 @@ idea → planner → research → writer → illustrator → review → publish 
 | --- | --- | --- | --- |
 | 1 | `/montaigne:idea <topic>` | Approve / transform / reject, with a score | `idea` |
 | 2 | `/montaigne:planner <topic>` | Outline, front matter, series placement, hero brief | `planned` |
-| 3 | `/montaigne:research <topic>` | 5 reference articles and `notes.md` in `<research.dir>/<slug>/` | — |
+| 3 | `/montaigne:research <topic> [links, notes]` | Your links fetched, 5 reference articles, `notes.md` in `<research.dir>/<slug>/` | — |
 | 4 | `/montaigne:writer <topic>` | `<drafts_dir>/<slug>.md` | `draft` |
 | 5 | `/montaigne:illustrator <slug>` | `<slug>-hero.svg` and `<slug>-<concept>.svg` in `<images_dir>` | — |
 | 6 | `/montaigne:review <slug>` | Prioritised fix list and quality score; fixes applied on request | — |
@@ -51,15 +51,31 @@ document (`editorial_plan`) if any, and the style guide, then produces:
 - the outline, with real section titles, following the style guide's structure;
 - the front matter, with exactly the style guide's fields;
 - the series placement (previous, this, next) and the series index entry to create or update;
+- your angle and the sources you already have in mind, when you give them: the research starts
+  from them;
 - the opening hook, key terms, examples needed, external links;
 - the hero image brief for the illustrator.
 
 ### 3. Research (`research`)
 
-Grounds the post in sources before writing. The `researcher` subagent finds and fetches the 5
-most authoritative articles, then writes `notes.md`: the reference articles, data with sources,
-notes from prior knowledge, the gaps competitors leave open, and two empty sections for your own
-articles and notes. Add yours before step 4: the writer reads them first.
+Grounds the post in sources before writing, starting from what you already know. Your input
+goes in `<research.dir>/<slug>/seed.md`: your angle, your first-hand experience, your links and
+notes. The skill fills it from the plan, from the command's arguments, and from what you say in
+the conversation; you can also write it by hand before the research. When there is nothing, it
+asks you once.
+
+```text
+/montaigne:research my-post https://example.com/paper the point is that X beats Y on small teams
+```
+
+The `researcher` subagent reads the seed, fetches your links, and lets your angle steer the
+search: sources that support it, sources that challenge it, data on your claims. It keeps the 5
+most authoritative articles and writes `notes.md`: the reference articles, your articles and
+resources, data with sources, notes from prior knowledge, your notes with what the sources say
+about them, and the gaps competitors leave open.
+
+You can add more links and notes to `seed.md` or `notes.md` before step 4: the writer reads
+yours first, and running the research again keeps them.
 
 Research never handles images: the illustrator draws them from the finished draft.
 
@@ -134,7 +150,7 @@ downloaded raster diagrams with SVG ones.
 | `advisor` | profile, roadmap, editorial plan | — (a report) |
 | `idea` | profile, roadmap, editorial plan | roadmap (new entry) |
 | `planner` | roadmap, editorial plan, style guide, series index | roadmap (`planned`) |
-| `research` | the plan | `<research.dir>/<slug>/` |
+| `research` | the plan, `seed.md`, an earlier `notes.md` | `<research.dir>/<slug>/` (`seed.md`, `articles/`, `notes.md`) |
 | `writer` | plan, research bundle, style guide, adjacent posts | `<drafts_dir>/<slug>.md`, roadmap (`draft`) |
 | `illustrator` | the draft, existing illustrations | `<images_dir>/<slug>-*.svg`, the draft |
 | `review` | the draft, style guide, platform guide | the draft; on publish: `<posts_dir>/…`, series index, roadmap (`published`) |
