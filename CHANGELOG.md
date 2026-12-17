@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 — 2026-12-17
 
 First version, extracted from the blog skills of [Code4Projects](https://code4projects.org)
 and made generic.

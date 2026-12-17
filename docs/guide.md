@@ -146,6 +146,13 @@ The data model is in [`references/roadmap.md`](https://github.com/sasadangelo/mo
 Tips:
 
 - Every step in detail, and what each skill reads and writes: [the post pipeline](pipeline.md).
+- The research uses Claude Code's web search. For better results, connect
+  [Tavily](https://tavily.com) (it has a free plan) once for all your projects; the researcher
+  uses it when it is there:
+
+  ```shell
+  claude mcp add tavily --scope user -e TAVILY_API_KEY=<your key> -- npx -y tavily-mcp
+  ```
 - Before step 4, add your own articles and notes to `notes.md`: the writer reads them first.
 - You can skip steps: write the draft yourself and start from the review, or skip the research
   for a personal post.
