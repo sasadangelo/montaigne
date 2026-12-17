@@ -1,0 +1,75 @@
+# Montaigne blog profile.
+#
+# Written by /montaigne:onboarding into .montaigne/profile.yml of the blog's
+# repository, and read by every Montaigne skill and script. Edit it by hand or
+# run the onboarding again to change it. Paths are relative to the repository.
+
+version: 1
+
+blog:
+  title: "My Blog"                      # the blog's name
+  url: "https://example.com"            # public URL, no trailing slash
+  description: "What the blog is about, in one sentence."
+  language: en                          # language posts are written in (ISO 639-1)
+  audience: "Who the blog is written for, e.g. developers with some experience."
+
+author:
+  name: "Jane Doe"
+  bio: >
+    Two or three sentences on who the author is and what they have done.
+    The idea and advisor skills use it to judge whether a topic is in the
+    author's area of authority.
+  expertise:                            # topics the author knows first-hand
+    - "Topic one"
+    - "Topic two"
+
+platform:
+  name: jekyll                          # supported: jekyll
+  posts_dir: _posts                     # published posts
+  drafts_dir: _drafts                   # drafts
+  images_dir: assets/img                # hero images and diagrams
+  image_attributes: ""                  # markup after a full-width image, e.g. {:width="760" height="400" .responsive_img}
+  roadmap: _data/roadmap.yml            # the editorial calendar (created if missing)
+  series_key: post_series_id            # front matter key that groups posts in a series; "" if none
+  series_index: ""                      # optional file that lists the series, e.g. _data/post_sidebar.yml
+
+categories:                             # the only values allowed in a post's categories
+  - "Category One"
+  - "Category Two"
+
+style:
+  guide: .montaigne/style.md            # voice, tone, structure, front matter, post template
+  reference: .montaigne/style-reference.md   # optional annotated examples from the posts
+  # Text appended at the end of every post, exactly as written. Leave empty for none.
+  closing_block: ""
+
+editorial_plan: ""                      # optional strategy document, e.g. docs/editorial-plan.md
+
+illustrations:
+  width: 760                            # width in px of the blog's content column
+  hero_height: 400
+  palette: default                      # "default" or a list of hex colours, primary first
+
+research:
+  dir: .montaigne/research              # research bundles (add it to .gitignore)
+
+# Distribution channels. Only channels with enabled: true are offered by the
+# social skill and counted as missing by the calendar. The roadmap keeps a
+# distributed flag for every channel listed here.
+channels:
+  medium:
+    enabled: false
+    username: ""                        # Medium username without @, for importing articles
+    mirror: false                       # true: publish on the blog, then mirror on Medium (Jekyll plugin)
+  substack:
+    enabled: false
+    url: ""                             # e.g. https://myblog.substack.com
+  twitter:
+    enabled: false
+    handle: ""                          # X handle without @
+  linkedin:
+    enabled: false
+  instagram:
+    enabled: false
+  facebook:
+    enabled: false

@@ -1,0 +1,67 @@
+---
+name: writer
+description: Use when the user wants to write a new blog post — takes the plan from the planner (and the research bundle when there is one) and produces the complete draft in the blog's format, following the blog's style guide.
+---
+
+# Writer — draft a post
+
+This skill writes the complete draft of a post, from a plan, in the blog's own style.
+
+## Step 0 — Load the blog profile
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/profile.md`. Read the style guide (`style.guide`) in
+full, and `style.reference` when it exists: every rule in them applies to the draft. Read the
+platform guide for the markup of links, images and front matter.
+
+## Step 1 — Load the context
+
+1. Take the post plan from the conversation, or ask the user to paste it.
+2. If the post belongs to a series, read 1–2 adjacent posts to match their tone and get the
+   cross-references right.
+3. **Research bundle:** if `<research.dir>/<slug>/notes.md` exists, read it and the articles in
+   `articles/`. Use their data (with sources), technical points and competitor gaps. Read the
+   user's own articles and notes in it first: they take precedence. If there is no bundle, write
+   from the plan and your own knowledge without mentioning it.
+
+## Step 2 — Write the draft
+
+Produce the complete file: front matter and full body.
+
+- **Template:** follow the style guide's "Post template" exactly: front matter fields, hero image
+  line, sections, and the closing. Write in `blog.language`.
+- **Closing block:** when `style.closing_block` is not empty, end the post with it, word for
+  word, after a `---` line.
+- **Voice, tone, structure, formatting, series, length:** apply the style guide's sections.
+- **Links:** internal links in the platform's format (see the platform guide); external links
+  with descriptive text, to the sources of every number or claim.
+- **Hero image:** reference `<images_dir>/<slug>-hero.svg` in the front matter and the body,
+  even though the file does not exist yet: the illustrator skill draws it next.
+- **Diagrams:** where a diagram would replace prose the reader has to imagine, put the image line
+  for `<images_dir>/<slug>-<concept>.svg` with a descriptive alt text, and list it in the summary
+  for the illustrator.
+
+## Step 3 — Save the draft
+
+1. Write it to `<drafts_dir>/<slug>.md`.
+2. Set the roadmap entry's `status: draft`.
+3. If the post is in a series and the profile names a `series_index`, check it: if the series has
+   no entry yet, note in the summary that one must be created at publication.
+
+## Step 4 — Summary
+
+Show:
+
+- the file created and an estimated word count;
+- the diagrams the illustrator must draw (file names and what each shows);
+- what needs the user's input (real command output, screenshots, repository links, data to check);
+- open questions (for example, the next post's slug);
+- the next step: `/montaigne:illustrator <slug>` for the hero image and diagrams, then
+  `/montaigne:review <slug>`.
+
+## Rules
+
+- Never truncate the draft: write the complete post.
+- Never add sections that are not in the plan without flagging them.
+- Never invent data, quotes or sources: every number has a source the reader can check.
+- Follow the style guide over your own habits; where the guide is silent, follow the blog's most
+  recent posts.

@@ -1,0 +1,208 @@
+# Developing Montaigne
+
+How the plugin is built, how to work on it, and how to extend it.
+
+- [1. What a Claude Code plugin is](#1-what-a-claude-code-plugin-is)
+- [2. The repository](#2-the-repository)
+- [3. Design principles](#3-design-principles)
+- [4. Working on the plugin (edit mode)](#4-working-on-the-plugin-edit-mode)
+- [5. Writing a skill](#5-writing-a-skill)
+- [6. Scripts](#6-scripts)
+- [7. Adding a platform](#7-adding-a-platform)
+- [8. Adding a channel](#8-adding-a-channel)
+- [9. Testing](#9-testing)
+- [10. Releasing](#10-releasing)
+- [11. IBM Bob](#11-ibm-bob)
+
+## 1. What a Claude Code plugin is
+
+A plugin is a folder that bundles extensions for Claude Code, so they install, update and
+uninstall together:
+
+| Component | Folder | What it is |
+| --- | --- | --- |
+| Manifest | `.claude-plugin/plugin.json` | Name, version, description, author, icon |
+| Skills | `skills/<name>/SKILL.md` | Instructions Claude loads when a request matches the skill's `description`, or when the user types `/<plugin>:<name>` |
+| Agents | `agents/<name>.md` | Subagents with their own context, started by a skill for a self-contained job |
+| Hooks, MCP servers, commands… | | Not used by Montaigne |
+
+Every component is **namespaced** by the plugin's name: the `writer` skill is
+`/montaigne:writer`, so it never clashes with another plugin's `writer`.
+
+A **marketplace** is a catalogue of plugins: a `.claude-plugin/marketplace.json` listing them
+and where they are. Montaigne's repository is both the plugin and a one-plugin marketplace
+(`"source": "./"`), so users can add it with `claude plugin marketplace add sasadangelo/montaigne`.
+
+**Skills are progressive:** at the start of a session Claude sees only each skill's `name` and
+`description`; the body of `SKILL.md` is loaded when the skill is used, and the files it points
+to (references, scripts) only when the body says to read or run them. That is why descriptions
+must say precisely *when* to use the skill, and why long material lives in separate files.
+
+**`${CLAUDE_PLUGIN_ROOT}`** is replaced, in a skill's text, by the absolute path of the
+installed plugin. Skills use it to run their scripts and read shared files wherever the plugin
+is installed.
+
+## 2. The repository
+
+```
+montaigne/
+├── .claude-plugin/
+│   ├── plugin.json          # plugin manifest
+│   ├── marketplace.json     # one-plugin marketplace
+│   └── icon.png
+├── skills/                  # one folder per skill (Agent Skills format)
+│   ├── <skill>/SKILL.md
+│   ├── <skill>/scripts/     # the skill's own scripts
+│   └── <skill>/references/  # the skill's own long reference material
+├── agents/researcher.md     # subagent used by the research skill
+├── scripts/montaigne_profile.py   # shared: finds and reads the blog's profile
+├── references/              # shared material every skill reads
+│   ├── profile.md           # how a skill loads the profile
+│   └── roadmap.md           # the roadmap's data model
+├── templates/               # what the onboarding copies into a blog
+│   ├── profile.yml
+│   └── style.md
+├── platforms/
+│   └── jekyll/
+│       ├── PLATFORM.md      # Jekyll conventions the skills follow
+│       └── _plugins/        # optional Jekyll plugins installed in a blog
+└── docs/                    # user guide, this file, icon source
+```
+
+## 3. Design principles
+
+1. **Engine and profile are separate.** The plugin holds no value of any particular blog: no
+   name, URL, category, palette or closing text. Everything blog-specific is in the blog's
+   `.montaigne/` folder and is read at run time. A skill that needs a new setting gets a new
+   field in `templates/profile.yml` (with a comment and a default), not a hard-coded value.
+2. **Platforms are modules.** Everything that depends on the site generator (paths, front
+   matter, link and image markup, publishing) is in `platforms/<name>/PLATFORM.md`. Skills say
+   "use the platform's link format", not `{{ site.baseurl }}`.
+3. **The user publishes.** No skill posts through an API, an unofficial library, or by driving
+   the browser. Skills prepare the content and open the right page; the user clicks.
+4. **Small, targeted edits to user files.** Skills never rewrite the roadmap or the profile
+   wholesale: comments and formatting are the user's.
+5. **Agent-neutral wording.** Skills say "read the file", "ask the user", not the name of one
+   agent's tool, so the same `SKILL.md` works in Claude Code and IBM Bob.
+
+## 4. Working on the plugin (edit mode)
+
+Install the plugin from your local clone, so edits take effect without reinstalling:
+
+```shell
+# once: add the clone as a local marketplace
+claude plugin marketplace add /path/to/montaigne
+
+# in the blog's repository: install it for that project
+cd /path/to/your-blog
+claude plugin install montaigne@montaigne --scope project
+```
+
+A plugin listed by a relative path (`"source": "./"`) in a marketplace added from a local path
+**loads in place**: Claude Code reads the files in your clone, not a copy in its cache. After an
+edit, run `/reload-plugins` in the session (or start a new one). Commit and push from the clone
+as usual.
+
+`--scope project` writes `enabledPlugins` in the blog's `.claude/settings.json`, so the plugin is
+on for that repository only. Use `--scope user` to have it in every project.
+
+For a quick test without installing: `claude --plugin-dir /path/to/montaigne` loads it for one
+session.
+
+## 5. Writing a skill
+
+A skill is a folder `skills/<name>/` with a `SKILL.md`:
+
+```markdown
+---
+name: <name>                 # = folder name, kebab-case
+description: Use when …      # when Claude should use it: the trigger, in concrete terms
+---
+
+# Title
+
+## Step 0 — Load the blog profile
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/profile.md`.
+
+## Step 1 — …
+```
+
+Checklist:
+
+- The description starts with "Use when" and names the situations, so Claude picks the skill
+  at the right moment and not at the wrong one.
+- Step 0 loads the profile; nothing blog-specific is written in the skill.
+- Paths to plugin files start with `${CLAUDE_PLUGIN_ROOT}/`; paths to blog files come from the
+  profile (`<drafts_dir>`, `<images_dir>`…).
+- Long reference material goes in `references/` and is read only when needed.
+- Scripts go in the skill's `scripts/` folder and are run with `uv run`.
+- Add the skill to the tables in `skills/blog/SKILL.md`, `README.md` and `docs/guide.md`.
+
+## 6. Scripts
+
+Scripts are Python files with their dependencies declared inline ([PEP 723](https://peps.python.org/pep-0723/)):
+
+```python
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml>=6"]
+# ///
+```
+
+`uv run script.py` creates a cached environment with those dependencies on the first run: users
+never `pip install` anything. Scripts that need the blog's settings import the shared module:
+
+```python
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+from montaigne_profile import load_profile_or_exit
+
+profile = load_profile_or_exit()   # finds .montaigne/profile.yml from the current directory up
+profile.roadmap_path
+profile.active_channels
+profile.get("channels.substack.url")
+```
+
+Scripts take text on stdin (skills pass it with a quoted heredoc, `<<'EOF'`, which needs no
+escaping), print what they did, and exit non-zero with a clear message on error.
+
+## 7. Adding a platform
+
+1. Create `platforms/<name>/PLATFORM.md` with the same sections as Jekyll's: detection, files,
+   front matter, markup, publishing a draft, optional plugins, checks.
+2. Teach the onboarding to detect it (Step 2) and read its configuration (Step 3).
+3. Add it to the comment on `platform.name` in `templates/profile.yml`.
+4. Check the skills that are platform-specific today: `medium-importer` (writes Jekyll drafts)
+   and `medium-mirror` (relies on a Jekyll plugin).
+
+## 8. Adding a channel
+
+1. Add it under `channels` in `templates/profile.yml`, `enabled: false`, with its settings.
+2. Add it to `KNOWN_CHANNELS` in `scripts/montaigne_profile.py` (display order).
+3. Add its format to Step 2 of `skills/social/SKILL.md`, and its publishing helper to Step 4:
+   a share page in `skills/social/scripts/share.py`, or a new script.
+4. Document it in `docs/guide.md` (sections 3 and 7) and in the onboarding's channel table.
+
+## 9. Testing
+
+- `claude plugin validate .` checks the manifests and paths.
+- Scripts: run them on a test blog with a profile (for example a copy of a real blog in a
+  temporary folder), with `--check` or `--html` options where they exist, which do not open a
+  browser or touch the clipboard.
+- Skills: run the pipeline on a test post in a real blog, and on a blog without a profile to
+  check that every skill sends the user to the onboarding.
+
+## 10. Releasing
+
+1. Update `CHANGELOG.md`.
+2. If `plugin.json` sets `version`, bump it: users on a GitHub install stay on the cached version
+   until it changes. Without `version`, every commit is a new version.
+3. Commit, tag (`vX.Y.Z`) and push.
+
+## 11. IBM Bob
+
+IBM Bob reads the same skill format (folders with `SKILL.md`) from `.bob/skills/` or
+`~/.bob/skills/`, but it has no plugin manifests, no marketplace, no namespacing and no
+`${CLAUDE_PLUGIN_ROOT}`. Bob support is planned as an install script that links the skills into
+`.bob/skills/` and replaces `${CLAUDE_PLUGIN_ROOT}` with the clone's path.

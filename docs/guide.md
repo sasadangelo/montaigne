@@ -1,0 +1,211 @@
+# Montaigne user guide
+
+This guide is for bloggers who use Montaigne with Claude Code. It covers the setup, the files
+Montaigne keeps in your repository, the pipeline of a post, and the distribution channels.
+
+- [1. How Montaigne is organised](#1-how-montaigne-is-organised)
+- [2. Setup](#2-setup)
+- [3. The profile](#3-the-profile)
+- [4. The style guide](#4-the-style-guide)
+- [5. The roadmap](#5-the-roadmap)
+- [6. Writing a post, step by step](#6-writing-a-post-step-by-step)
+- [7. Promoting a post](#7-promoting-a-post)
+- [8. Medium](#8-medium)
+- [9. Good practices](#9-good-practices)
+- [10. Troubleshooting](#10-troubleshooting)
+
+## 1. How Montaigne is organised
+
+Montaigne has two halves:
+
+- **The plugin**, installed in Claude Code: generic skills (onboarding, idea, writer, social…)
+  and helper scripts. It knows how to run a blog, not *your* blog.
+- **Your blog's files**, in your repository: everything that makes your blog yours.
+
+```
+your-blog/
+├── .montaigne/
+│   ├── profile.yml           # settings: blog, author, folders, categories, channels
+│   ├── style.md              # your style guide
+│   ├── style-reference.md    # optional: annotated excerpts from your posts
+│   └── research/             # research bundles (not committed)
+├── _data/roadmap.yml         # the editorial calendar
+├── _posts/  _drafts/  assets/img/
+└── _plugins/                 # optional Jekyll plugins installed by the onboarding
+```
+
+Commit `.montaigne/` (except `research/`) and the roadmap: they are part of the blog, and every
+collaborator, or every machine you write on, gets the same settings.
+
+## 2. Setup
+
+1. Install the plugin (see the [README](../README.md#install)).
+2. Open Claude Code in your blog's repository.
+3. Run `/montaigne:onboarding`.
+
+The onboarding:
+
+1. checks that the blog is Jekyll;
+2. reads `_config.yml`, your folders, your posts (front matter of all, full text of the 10 most
+   recent), an existing roadmap, a series index, an editorial plan;
+3. shows what it found and asks you to confirm or correct it, in a few groups: the blog, the
+   author, the categories, the channels, the style;
+4. writes `.montaigne/profile.yml`, `.montaigne/style.md` and, with 5 posts or more,
+   `.montaigne/style-reference.md`;
+5. creates the roadmap if there is none (with an entry per existing post, if you agree);
+6. offers the optional Jekyll plugins for Medium mirroring and link-preview images;
+7. checks the result and tells you what to do next.
+
+Nothing is committed: review the files, then commit them.
+
+To change a setting later, edit the file or run `/montaigne:onboarding` again: on a blog that
+already has a profile it asks what you want to change.
+
+## 3. The profile
+
+`.montaigne/profile.yml` holds every setting the skills need. The full annotated template is in
+the plugin, [`templates/profile.yml`](../templates/profile.yml). The sections:
+
+| Section | What it is for |
+| --- | --- |
+| `blog` | Title, URL, description, language of the posts, audience |
+| `author` | Name, bio, expertise: the idea and advisor skills judge topics against them |
+| `platform` | Folders, roadmap path, series front matter key, image attributes |
+| `categories` | The only categories posts may use |
+| `style` | Paths of the style guide and reference; the closing block of every post |
+| `editorial_plan` | Optional strategy document the planner and advisor read |
+| `illustrations` | Column width, hero height, colour palette |
+| `research` | Where research bundles go |
+| `channels` | Each distribution channel, `enabled: true/false`, and its settings |
+
+### Channels
+
+Every channel is listed, enabled or not:
+
+```yaml
+channels:
+  medium:    { enabled: true,  username: jane, mirror: true }
+  substack:  { enabled: true,  url: https://jane.substack.com }
+  twitter:   { enabled: true,  handle: jane }
+  linkedin:  { enabled: false }
+  instagram: { enabled: false }
+  facebook:  { enabled: false }
+```
+
+- **Enabled** channels get content from the social skill and count as missing in the
+  calendar's distribution report.
+- **Disabled** channels are ignored, but keep their flags in the roadmap, so you can enable one
+  later without editing old entries.
+
+## 4. The style guide
+
+`.montaigne/style.md` is your blog's voice, written down: pillars, voice, tone, structure, the
+**post template** (the exact skeleton of a post, front matter included), front matter rules,
+formatting, series, length, and what to avoid. The writer follows it, the review checks it,
+the planner shapes outlines with it.
+
+- With 5 or more posts, the onboarding derives it from them, following your recent posts where
+  your style changed over time.
+- With fewer, it writes it from your answers.
+
+It is yours: edit it whenever your style changes, or ask `/montaigne:style` to refresh it from
+your latest posts. The closing block (a call to action, a disclaimer) lives in the profile,
+`style.closing_block`, because scripts append it too.
+
+## 5. The roadmap
+
+The roadmap (`_data/roadmap.yml` by default) is the editorial calendar: one entry per idea,
+draft and published post, with its status, category, series, date, slug, and a `distributed`
+flag per channel. The skills keep it up to date as a post moves through the pipeline; the
+calendar skill shows it:
+
+```text
+/montaigne:calendar show the pipeline
+/montaigne:calendar what is published but not distributed?
+```
+
+The data model is in [`references/roadmap.md`](../references/roadmap.md).
+
+## 6. Writing a post, step by step
+
+| Step | Command | What happens | Roadmap |
+| --- | --- | --- | --- |
+| 1 | `/montaigne:idea <topic>` | Duplicate check, score on 5 dimensions, verdict | new entry, `idea` |
+| 2 | `/montaigne:planner <topic>` | Outline, front matter, series placement, hero brief | `planned` |
+| 3 | `/montaigne:research <topic>` | 5 reference articles and `notes.md` in `.montaigne/research/<slug>/` | — |
+| 4 | `/montaigne:writer <topic>` | Complete draft in `_drafts/<slug>.md` | `draft` |
+| 5 | `/montaigne:illustrator <slug>` | Hero image and diagrams as SVG, embedded in the draft | — |
+| 6 | `/montaigne:review <slug>` | Fix list, quality score; fixes applied on request | — |
+| 7 | `/montaigne:review publish <slug>` | Draft moved to `_posts/`, series index updated | `published` |
+| 8 | commit and push | The site is built and deployed | — |
+| 9 | `/montaigne:medium-mirror <slug>` | Only with Medium mirroring on | `medium: true` |
+| 10 | `/montaigne:social <slug>` | One post per enabled channel, ready to publish | flags per channel |
+
+Tips:
+
+- Before step 4, add your own articles and notes to `notes.md`: the writer reads them first.
+- You can skip steps: write the draft yourself and start from the review, or skip the research
+  for a personal post.
+- The skills also start without the command when your request matches ("write the post we
+  planned").
+
+## 7. Promoting a post
+
+`/montaigne:social <slug>` writes one piece of content per **enabled** channel, then prepares
+each for you to publish, one at a time:
+
+| Channel | What Montaigne prepares | What you do |
+| --- | --- | --- |
+| X | Opens the composer with the post written in it (length checked as X counts it) | Click Post |
+| Substack | Copies the intro as formatted text, opens a new post | Type title and subtitle, paste, publish |
+| LinkedIn | Copies the post, opens the composer | Paste, post, add the link as first comment |
+| Facebook | Copies the text, opens the share dialog with the link preview | Paste, share |
+| Instagram | Copies the caption and hashtags | Post from the app with the suggested image |
+
+Why not post automatically? X's API is paid, and Substack, LinkedIn, Instagram and Facebook have
+no publishing API for individuals. Unofficial tools that log in as you break often and risk your
+account. One click per channel is the honest trade-off.
+
+When you confirm a channel is done, the skill sets its flag in the roadmap.
+
+**Link previews:** X, LinkedIn, Facebook and Substack show no image for an SVG. On Jekyll, the
+`social_image.rb` plugin (offered by the onboarding) serves a PNG copy of SVG hero images in the
+preview tags.
+
+## 8. Medium
+
+Two directions:
+
+- **Blog → Medium** (`medium-mirror`): with `channels.medium.mirror: true` and the
+  `medium_edition.rb` plugin, each published post gets a page made for Medium's *Import a story*
+  tool. The skill checks the page, gives you the import URL and a short cleanup checklist, and
+  reminds you to set the canonical link to your blog.
+- **Medium → blog** (`medium-importer`): converts an article you published on Medium into a
+  draft, with its images downloaded and links to your other posts made internal.
+
+Both Jekyll plugins need the blog to be built by its own workflow (GitHub Actions, Netlify, a
+local build): the classic GitHub Pages build does not run custom plugins. The platform guide,
+[`platforms/jekyll/PLATFORM.md`](../platforms/jekyll/PLATFORM.md), has the workflow steps.
+
+## 9. Good practices
+
+- **Commit `.montaigne/` and the roadmap**; ignore `.montaigne/research/`.
+- **Keep the style guide alive**: when the review flags something you actually like, change the
+  guide, not the post.
+- **One post at a time through the pipeline**: the skills use the roadmap entry to know where a
+  post is.
+- **Check the facts**: the writer and the researcher cite sources, but you sign the post.
+- **Review before publishing**, even your own drafts: it catches broken links, missing alt text
+  and front matter mistakes.
+
+## 10. Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| A skill says the profile is missing | Run `/montaigne:onboarding` in the blog's repository root |
+| `uv: command not found` | Install uv: https://docs.astral.sh/uv/getting-started/installation/ |
+| The onboarding stops: platform not supported | Montaigne supports Jekyll only, for now |
+| A category is refused | Add it to `categories` in the profile |
+| The calendar reports a channel you do not use | Set `enabled: false` for it in the profile |
+| No image in an X or LinkedIn preview | The hero is an SVG: install `social_image.rb` (section 7) |
+| The Medium edition page is 404 | `medium: true` missing in the post, or the plugin not deployed |

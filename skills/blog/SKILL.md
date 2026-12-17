@@ -1,0 +1,80 @@
+---
+name: blog
+description: Montaigne's entry point — lists the blog commands and the post pipeline, and routes a request such as "/montaigne:blog social my-post" to the right skill (onboarding, advisor, idea, planner, research, writer, illustrator, review, calendar, medium-importer, medium-mirror, social, style).
+disable-model-invocation: true
+argument-hint: "[onboarding|advisor|idea|planner|research|write|illustrate|review|calendar|medium-importer|medium-mirror|social|style] [topic or slug]"
+---
+
+# Montaigne — a blog engine
+
+Montaigne runs a blog's whole lifecycle, from the idea to the posts that promote it. Its skills
+are generic; each blog's settings and style live in the blog's repository, in `.montaigne/`.
+
+## First time on a blog
+
+Run `/montaigne:onboarding` in the blog's repository. It writes `.montaigne/profile.yml` and the
+style guide; every other skill needs them.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/montaigne:onboarding` | Set up the blog, or change its settings |
+| `/montaigne:advisor` | Strategic review, content gaps, direction, channel strategy |
+| `/montaigne:idea <topic>` | Evaluate an idea: approve, reject or transform |
+| `/montaigne:planner <topic>` | Plan an approved idea: outline, front matter, series |
+| `/montaigne:research <topic>` | References, data and competitor gaps for the post |
+| `/montaigne:writer <topic>` | Write the draft in the blog's style |
+| `/montaigne:illustrator <slug>` | Draw the hero image and diagrams (SVG) |
+| `/montaigne:review <slug>` | Check the draft, fix it, publish it |
+| `/montaigne:calendar` | The editorial calendar and distribution status |
+| `/montaigne:medium-importer` | Import an article from Medium |
+| `/montaigne:medium-mirror <slug>` | Mirror a published post on Medium |
+| `/montaigne:social <slug>` | Promote a post on the enabled channels |
+| `/montaigne:style` | Apply, explain or update the style guide |
+
+The skills also start on their own when a request matches them ("evaluate this idea",
+"write the post", "what is not distributed yet?").
+
+## The pipeline of a new post
+
+```
+idea → planner → research → writer → illustrator → review → publish → medium-mirror → social
+```
+
+| Step | Skill | Result |
+| --- | --- | --- |
+| 1. Evaluate the idea | idea | approve / reject / transform; roadmap entry |
+| 2. Plan | planner | outline, front matter, series placement; `planned` |
+| 3. Research | research | `<research.dir>/<slug>/notes.md` and 5 reference articles |
+| 4. Write | writer | `<drafts_dir>/<slug>.md`; `draft` |
+| 5. Illustrate | illustrator | `<slug>-hero.svg` and diagrams in `<images_dir>` |
+| 6. Review | review | fix list and score; fixes applied |
+| 7. Publish | review | the post in `<posts_dir>`; `published`; commit, push, deploy |
+| 8. Mirror on Medium | medium-mirror | only when Medium mirroring is on in the profile |
+| 9. Promote | social | one post per enabled channel, ready to publish |
+
+## Routing
+
+1. Read the first word of the arguments.
+2. Without one, show the commands table and ask what the user needs.
+3. Otherwise start the matching skill with the rest of the arguments:
+
+| Word | Skill |
+| --- | --- |
+| `onboarding`, `setup`, `init` | onboarding |
+| `advisor`, `strategy` | advisor |
+| `idea` | idea |
+| `planner`, `plan` | planner |
+| `research` | research |
+| `write`, `writer` | writer |
+| `illustrate`, `illustrator` | illustrator |
+| `review`, `reviewer`, `publish` | review |
+| `calendar`, `roadmap` | calendar |
+| `medium-importer`, `import` | medium-importer |
+| `medium-mirror`, `mirror` | medium-mirror |
+| `social` | social |
+| `style` | style |
+
+If `.montaigne/profile.yml` is missing in the current project, start with the onboarding
+whatever the command was, and say why.

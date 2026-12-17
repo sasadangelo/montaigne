@@ -1,0 +1,26 @@
+{
+  "name": "montaigne",
+  "displayName": "Montaigne",
+  "version": "0.1.0",
+  "description": "A blog engine for Claude Code: onboarding for your blog, idea evaluation, planning, research, writing in your own style, SVG illustrations, review, an editorial calendar, and distribution on Medium, Substack and X.",
+  "author": {
+    "name": "Salvatore D'Angelo",
+    "url": "https://github.com/sasadangelo"
+  },
+  "homepage": "https://github.com/sasadangelo/montaigne",
+  "repository": "https://github.com/sasadangelo/montaigne",
+  "license": "MIT",
+  "keywords": [
+    "blog",
+    "blogging",
+    "writing",
+    "jekyll",
+    "editorial-calendar",
+    "medium",
+    "substack",
+    "twitter",
+    "content"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "supportUrl": "https://github.com/sasadangelo/montaigne/issues"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "montaigne",
+  "description": "Montaigne, a blog engine for Claude Code, by Salvatore D'Angelo.",
+  "owner": {
+    "name": "Salvatore D'Angelo",
+    "url": "https://github.com/sasadangelo"
+  },
+  "plugins": [
+    {
+      "name": "montaigne",
+      "source": "./",
+      "description": "A blog engine for Claude Code: onboarding for your blog, idea evaluation, planning, research, writing in your own style, SVG illustrations, review, an editorial calendar, and distribution on Medium, Substack and X.",
+      "category": "productivity",
+      "tags": ["blog", "writing", "jekyll", "medium", "substack", "twitter"]
+    }
+  ]
+}
