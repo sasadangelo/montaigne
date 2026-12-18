@@ -40,8 +40,10 @@ What you get:
   approved, transformed or rejected before you spend a minute on it.
 - **Research that starts from you.** Your angle, links and notes come first; then reference
   articles, sourced data and what competing posts leave out.
-- **A review that scores.** A prioritised fix list with line numbers and a score out of 100 on
-  content, SEO, E-E-A-T, technical elements and readiness for AI answers.
+- **A review that measures.** Scripts measure readability, links and lengths; every cited claim
+  is checked against its source; the built page gets an on-page SEO check (title, description,
+  canonical, one H1, broken links, social tags, structured data). Then a prioritised fix list
+  with line numbers and a score out of 100.
 - **An editorial calendar that knows the state of every post**, from idea to published, and on
   which channels each one is still missing.
 - **Promotion ready for a click.** One post per channel, written for that channel, opened in your
@@ -156,10 +158,10 @@ all, and the skills also start on their own when a request matches them ("evalua
 | 1. Idea | `idea` | A scored verdict: approve, transform or reject | `idea` |
 | 2. Plan | `planner` | Outline, front matter, series placement, hero brief | `planned` |
 | 3. Research | `research` | Your seed, 5 reference articles, sourced data, competitor gaps | |
-| 4. Write | `writer` | A complete draft in your voice and format | `draft` |
+| 4. Write | `writer` | A complete draft in your voice and format, linked to your related posts | `draft` |
 | 5. Illustrate | `illustrator` | Hero image and diagrams as hand-drawn SVG | |
-| 6. Review | `review` | A prioritised fix list and a quality score; the fixes you approve | |
-| 7. Publish | `review` | The post moved to your posts folder, the series index updated | `published` |
+| 6. Review | `review` | Measured checks, a fact check, an on-page SEO check, a prioritised fix list and a quality score; the fixes you approve | |
+| 7. Publish | `review` | The post moved to your posts folder, the series index updated, links from older posts | `published` |
 | 8. Promote | `social`, `medium-mirror` | One post per channel, ready for a click | `distributed` |
 
 <details>
@@ -241,8 +243,9 @@ follows it, and the review checks every draft against it.
 <br>
 
 It is built not to. The research starts from your own links and notes and keeps the source of
-every figure, the writer cites them, and the review flags numbers, dates and quotes without a
-source as critical. You should still read what you publish.
+every figure, and the writer cites them. The review fetches every source the post cites and
+checks that the claim is there: each one is verified, paraphrased, not found or unsourced, and a
+claim its source does not support blocks publication. You should still read what you publish.
 
 </details>
 
@@ -280,9 +283,9 @@ own accounts.
 <summary><b>What is coming next?</b></summary>
 <br>
 
-SEO checks measured by scripts, a fact check of the cited sources, internal link suggestions, a
-blog-wide audit, and monthly KPIs from Google Analytics and Search Console. See the
-[roadmap](docs/roadmap.md).
+A blog-wide audit (the score of every post, orphan posts, broken links, duplicate titles and
+descriptions), overlapping posts, refreshing old posts, and monthly KPIs from Google Analytics
+and Search Console. See the [roadmap](docs/roadmap.md).
 
 </details>
 

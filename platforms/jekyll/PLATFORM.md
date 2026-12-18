@@ -74,6 +74,23 @@ Jekyll fields:
 3. Set the roadmap entry to `status: published`.
 4. The post goes live when the site is built and deployed (usually commit and push).
 
+## Building the site for the checks
+
+The review's on-page SEO check (`seo_check.py`) reads the post's page in the built site, so build
+it first, with production URLs and the drafts:
+
+```shell
+JEKYLL_ENV=production bundle exec jekyll build --drafts
+```
+
+- `jekyll serve` (and a build without `JEKYLL_ENV=production`) writes `http://localhost:4000` in
+  the canonical, og:url and JSON-LD: the check reports it and asks for a production build.
+- A draft built with `--drafts` takes its date from the file: with a date in the permalink, the
+  check finds the page by its slug.
+- If `_config.yml` sets a `destination`, pass the folder with `--site <folder>`.
+- When the site builds only in CI, check the live page after publishing:
+  `seo_check.py <slug> --url <blog.url>/<path>/`.
+
 ## Optional Jekyll plugins shipped with Montaigne
 
 Montaigne ships two Jekyll plugins in `platforms/jekyll/_plugins/`. The onboarding offers to

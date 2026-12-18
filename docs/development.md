@@ -55,7 +55,9 @@ montaigne/
 │   ├── <skill>/scripts/     # the skill's own scripts
 │   └── <skill>/references/  # the skill's own long reference material
 ├── agents/researcher.md     # subagent used by the research skill
-├── scripts/montaigne_profile.py   # shared: finds and reads the blog's profile
+├── scripts/
+│   ├── montaigne_profile.py # shared: finds and reads the blog's profile
+│   └── montaigne_posts.py   # shared: posts, front matter, prose, links, URLs, fetching
 ├── references/              # shared material every skill reads
 │   ├── profile.md           # how a skill loads the profile
 │   └── roadmap.md           # the roadmap's data model
@@ -86,7 +88,7 @@ outside `docs/` with their full GitHub URL, since they are not part of the site.
    field in `templates/profile.yml` (with a comment and a default), not a hard-coded value.
 2. **Platforms are modules.** Everything that depends on the site generator (paths, front
    matter, link and image markup, publishing) is in `platforms/<name>/PLATFORM.md`. Skills say
-   "use the platform's link format", not `{{ site.baseurl }}`.
+   "use the platform's link format", not the `site.baseurl` variable.
 3. **The user publishes.** No skill posts through an API, an unofficial library, or by driving
    the browser. Skills prepare the content and open the right page; the user clicks.
 4. **Small, targeted edits to user files.** Skills never rewrite the roadmap or the profile
@@ -172,6 +174,33 @@ profile.roadmap_path
 profile.active_channels
 profile.get("channels.substack.url")
 ```
+
+Scripts that read posts use the second shared module, `montaigne_posts.py`:
+
+```python
+from montaigne_posts import find_post, published_posts, blocks, post_links, link_target, fetch_all
+
+post = find_post(profile, "my-slug")      # a draft or a published post, by slug or path
+blocks(post)                              # paragraphs, list items, headings… as plain text, with file lines
+post_links(post)                          # links and images, outside code, with file lines
+link_target(url, profile, posts)          # internal (with its path and post), external, anchor…
+fetch_all(urls)                           # parallel GETs; .verdict: ok, redirected, broken, blocked, error
+```
+
+It knows code blocks (fenced, and Liquid `highlight` blocks), the Jekyll link forms (the
+`site.baseurl` variable, `post_url` tags, the `relative_url` filter), the permalink of a post, and
+`published: false`.
+
+The review's and the writer's scripts:
+
+| Script | Reads | Reports |
+| --- | --- | --- |
+| `skills/review/scripts/score.py` | the post's Markdown | the rubric's automated checks, findings with lines, score caps |
+| `skills/review/scripts/seo_check.py` | the built page (`_site/`) or the live URL | on-page SEO, broken links, social tags, JSON-LD |
+| `skills/review/scripts/fact_check.py` | the post and the sources it cites | claims, evidence passages, suggested verdicts |
+| `skills/writer/scripts/internal_links.py` | the post and the published posts | links to add, both ways |
+
+They print Markdown for the skill to read, or JSON with `--json`.
 
 Scripts take text on stdin (skills pass it with a quoted heredoc, `<<'EOF'`, which needs no
 escaping), print what they did, and exit non-zero with a clear message on error.

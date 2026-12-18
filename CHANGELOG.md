@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+- **Measured quality score.** `review/scripts/score.py` runs the scoring rubric's automated
+  checks on a post's Markdown and gives each rubric item a measured cap: readability with the
+  formula of the blog's language (Flesch, Flesch–Vacca, …), sentence, paragraph and section
+  length, passive voice, heading levels, title and excerpt length, slug, internal links (broken
+  ones included) and external links, bare URLs, generic anchor text, images, code blocks without a
+  language, figures without a source, robots.txt. The review scores within the caps.
+- **On-page SEO check.** A step of the review: `review/scripts/seo_check.py` checks the post's
+  page in the built site (or the live page with `--url`): title and meta description present and
+  within 30–60 and 70–160 characters, canonical, robots meta, robots.txt, sitemap, one H1 and the
+  heading levels, broken links and anchors, images, Open Graph and Twitter tags, JSON-LD, `lang`,
+  viewport, and the main keyword's placement. It recognises a site built by `jekyll serve`.
+- **Fact check.** `review/scripts/fact_check.py` finds the claims with figures, dates, quotations
+  or cited links, fetches their sources (PDFs included) into `<research.dir>/<slug>/sources/`, and
+  shows the closest passages; the review gives each claim its verdict: verified, paraphrased, not
+  found or unsourced. A claim its source does not support blocks publication.
+- **Internal links, both ways.** `writer/scripts/internal_links.py` ranks the published posts by
+  topic and proposes, for each, a paragraph and an anchor text in the draft, in the link form the
+  blog already uses; it also lists the older posts that should link to the new one, which the
+  review updates at publication.
+- **Shared module** `scripts/montaigne_posts.py` for the scripts that read posts: front matter,
+  prose blocks with file lines, code blocks (fenced and Liquid `highlight`), links in every Jekyll
+  form, post URLs from the permalink, `published: false`, and fetching links.
+- Title and description limits, broken links, canonical and H1 problems added to the rubric's
+  priorities; the Jekyll platform guide explains how to build the site for the checks.
+
 ## 0.1.1 — 2026-12-17
 
 - **Research starts from the author's input.** The planner asks for the author's angle and the

@@ -86,6 +86,12 @@ post template, voice, tone, formatting, and the closing block from the profile. 
 the hero image and marks where diagrams go, lists them for the illustrator, and lists what needs
 your input (real output, screenshots, links to check).
 
+Then it links the draft to the blog: `internal_links.py` ranks the published posts by topic
+(TF-IDF over titles, tags, excerpts, headings and text), and for each one finds the paragraph of
+the draft where a link fits and an anchor text in it, written in the link form the blog's posts
+already use. The writer adds 3 to 10 of them. The same script lists the older posts that should
+link to the new one, with the paragraph where the link would go: they are changed at publication.
+
 ### 5. Illustrator (`illustrator`)
 
 Draws the post's images as hand-made SVG, sized to the blog's column (`illustrations.width`):
@@ -101,18 +107,33 @@ embeds the images with the blog's markup and attributes.
 
 ### 6. Review (`review`)
 
-Audits the draft against the style guide and the platform's rules and produces a fix list with
-line numbers, in three severities (critical, important, minor), plus a quality score out of 100
-(content, SEO, E-E-A-T, technical elements, AI citation readiness). It checks among other things:
-front matter, structure and headings, voice and words to avoid, code blocks, links, images and
-alt text, sources for numbers, series links, and the closing block. It applies the fixes you
-approve.
+Audits the draft and produces a fix list with line numbers, in three severities (critical,
+important, minor), plus a quality score out of 100 (content, SEO, E-E-A-T, technical elements,
+AI citation readiness). Four parts:
+
+1. **Measured checks** (`score.py`, on the Markdown): readability with the formula of the blog's
+   language, sentence and paragraph length, passive voice, heading levels, title and excerpt
+   length, slug, internal and external links, images, code blocks, figures without a source.
+   Each rubric item gets a measured cap: the score is computed within it, not estimated.
+2. **The style guide and the platform's rules**, by reading: structure, voice, words to avoid,
+   series links, the closing block.
+3. **Fact check** (`fact_check.py`): every claim with a figure, a date, a quotation or a cited
+   link is checked against its source, fetched and saved in `<research.dir>/<slug>/sources/`.
+   Each claim is verified, paraphrased, not found or unsourced; a claim its source does not
+   support blocks publication.
+4. **On-page SEO** (`seo_check.py`, on the page Jekyll builds): title (30–60 characters) and
+   meta description (70–160) present, canonical, one H1 and the heading levels, broken links,
+   indexing (robots meta, robots.txt, sitemap), images, Open Graph and Twitter tags, JSON-LD,
+   and where the main keyword appears.
+
+It applies the fixes you approve.
 
 ### 7. Publish (`review`)
 
 When no critical or important issue is left, the review moves the draft to the posts folder
 with the platform's file name, adds `medium: true` when Medium mirroring is on, updates the
-series index, and sets the roadmap entry to `published`. The post goes live with the next build
+series index, adds the links from older posts that you approve, and sets the roadmap entry to
+`published`. The post goes live with the next build
 and deploy.
 
 ### 8. Medium mirror (`medium-mirror`)
@@ -151,9 +172,9 @@ downloaded raster diagrams with SVG ones.
 | `idea` | profile, roadmap, editorial plan | roadmap (new entry) |
 | `planner` | roadmap, editorial plan, style guide, series index | roadmap (`planned`) |
 | `research` | the plan, `seed.md`, an earlier `notes.md` | `<research.dir>/<slug>/` (`seed.md`, `articles/`, `notes.md`) |
-| `writer` | plan, research bundle, style guide, adjacent posts | `<drafts_dir>/<slug>.md`, roadmap (`draft`) |
+| `writer` | plan, research bundle, style guide, adjacent posts, published posts | `<drafts_dir>/<slug>.md`, roadmap (`draft`) |
 | `illustrator` | the draft, existing illustrations | `<images_dir>/<slug>-*.svg`, the draft |
-| `review` | the draft, style guide, platform guide | the draft; on publish: `<posts_dir>/…`, series index, roadmap (`published`) |
+| `review` | the draft, style guide, platform guide, cited sources, the built site (`_site/`) | the draft, `<research.dir>/<slug>/sources/`; on publish: `<posts_dir>/…`, older posts (links), series index, roadmap (`published`) |
 | `calendar` | roadmap, profile | roadmap |
 | `medium-mirror` | the post, the live Medium edition page | front matter (`medium: true`), roadmap (`distributed.medium`) |
 | `medium-importer` | Medium HTML, profile, roadmap | `<drafts_dir>/<slug>.md`, `<images_dir>/…`, roadmap |

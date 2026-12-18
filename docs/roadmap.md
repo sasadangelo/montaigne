@@ -23,21 +23,31 @@ and moves to the [changelog](https://github.com/sasadangelo/montaigne/blob/main/
 
 ### Phase 2: SEO for one post
 
-- **S1. A measured quality score.** A script for `review` that runs the "Quick automated
-  checks" of the scoring rubric: readability, heading levels, excerpt length, internal and
-  external links, alt text, front matter. The review scores with its numbers instead of
-  estimating them. The other SEO items build on it.
-- **S2. SEO check on the built site.** After `jekyll build`, check what the post's page really
-  carries: title, meta description, canonical link, Open Graph and Twitter tags, valid JSON-LD.
-- **S3. Fact check.** In `review`: fetch every source the post cites and check that the claim
-  is there; each claim is verified, paraphrased, not found or unsourced.
-- **S4. Internal link suggestions.** The writer proposes links to the posts the blog already
-  has, and lists the older posts that should link to the new one.
+- ✅ **S1. A measured quality score.** `review/scripts/score.py` runs the "Quick automated
+  checks" of the scoring rubric on the Markdown: readability (with the formula of the blog's
+  language), sentence and paragraph length, passive voice, heading levels, title and excerpt
+  length, slug, internal and external links, images and alt text, code blocks, figures without a
+  source, robots.txt. Each rubric item gets a measured cap, and the review scores within it
+  instead of estimating.
+- ✅ **S2. On-page SEO check on the built site.** A step of the review: after
+  `JEKYLL_ENV=production jekyll build --drafts`, `review/scripts/seo_check.py` checks the post's
+  page: title (30–60 characters) and meta description (70–160) present, canonical, robots meta,
+  robots.txt and sitemap, exactly one H1 with H2 under H1 and H3 under H2, broken internal and
+  external links and anchors, images (alt, size, lazy loading), Open Graph and Twitter tags with
+  an og:image social sites can show, valid JSON-LD with one BlogPosting, `lang`, viewport, and
+  where the main keyword appears.
+- ✅ **S3. Fact check.** In `review`: `review/scripts/fact_check.py` fetches every source the post
+  cites, saves its text in the research bundle, and finds the passages closest to each claim;
+  the review gives each claim its verdict: verified, paraphrased, not found or unsourced.
+- ✅ **S4. Internal link suggestions.** `writer/scripts/internal_links.py`: the writer links the
+  draft to the closest published posts, with a paragraph and an anchor text for each link, and
+  the review adds links to the new post from the older posts at publication.
 
 ### Phase 3: SEO for the whole blog
 
-- **A1. Blog audit.** In `advisor`: the S1 score of every post, orphan posts (no internal link
-  points to them), stale posts.
+- **A1. Blog audit.** In `advisor`: the S1 score and the S2 check of every post, broken links
+  across the whole blog (internal and external, menus and footer included), duplicate titles and
+  meta descriptions, orphan posts (no internal link points to them), stale posts.
 - **A2. Overlapping posts.** Find pairs of published posts on the same topic that compete in
   search, and propose what to do: merge them, set them apart, or link them. Extends the duplicate
   check `idea` already runs on new ideas.

@@ -7,6 +7,11 @@ from this file.
 Score each blog post against this checklist at the end of every review.
 Deduct points for each failed check and append all gap items to the issue list.
 
+The measurable checks are measured, not estimated: `scripts/score.py` (the Markdown) and
+`scripts/seo_check.py` (the built page) give each rubric item a **measured cap**, the most points
+it can get given the numbers. Score within the caps; judge by reading only what no script
+measures. `scripts/fact_check.py` gives the evidence for "Source fidelity".
+
 ---
 
 ## Content Quality (30 points)
@@ -27,11 +32,11 @@ Deduct points for each failed check and append all gap items to the issue list.
 | Check | Points | Pass Criteria |
 |---|---|---|
 | Heading hierarchy and purpose fit | 5 | H1 (post title) → H2 (sections) → H3 (sub-sections), no skipped levels; headings describe the reader task |
-| Title clarity and purpose fit | 4 | Accurate, distinctive title in Title Case, consistent with visible content |
+| Title clarity and purpose fit | 4 | Accurate, distinctive title in Title Case, consistent with visible content; `<title>` 30–60 characters |
 | Semantic topic consistency | 4 | Title, headings, and body describe the same reader task |
 | Internal linking (3–10 contextual) | 4 | Descriptive anchor text, bidirectional where relevant, uses the platform's internal link format |
 | URL / slug structure | 3 | Kebab-case, no trailing slash, stable and readable |
-| Meta description (`excerpt:`) | 3 | 1–2 sentences, ≤ 160 chars, no markdown, useful page-specific summary |
+| Meta description (`excerpt:`) | 3 | Present; 1–2 sentences, 70–160 chars, no markdown, useful page-specific summary |
 | External linking (tier 1–3) | 2 | 3–8 outbound links to authoritative sources (official docs, papers, major tech publications) |
 
 ---
@@ -98,13 +103,21 @@ Use these priorities when appending gap items to the issue list.
 - Broken heading hierarchy (e.g. H2 → H4 skip)
 - No source attribution on material claims
 - Missing `author:` field in front matter
-- Primary content inaccessible to crawlers (robots block, auth wall, render failure)
+- No `<title>` or no meta description (`excerpt:`)
+- Canonical missing, relative, or not the post's own URL
+- More than one H1 on the page
+- Broken internal link
+- A claim its cited source does not support (fact check: not found)
+- Primary content inaccessible to crawlers (robots block, `noindex`, auth wall, render failure)
 
 ### 🟡 High Priority
 
 - Important sections obscure their conclusion or lack supporting code/evidence
 - Missing `Article`/`Person`/`Organization`/`BreadcrumbList` schema baseline
-- Missing `excerpt:` (meta description)
+- `<title>` over 70 characters, meta description over 160 or under 50
+- Broken external link
+- og:image missing, relative or SVG (social previews show nothing)
+- Duplicate `BlogPosting` JSON-LD blocks
 - No internal links
 - Flesch score outside 55–75 range
 - No OG image (`image:` missing from front matter)
@@ -133,7 +146,9 @@ Use these priorities when appending gap items to the issue list.
 
 ## Quick Automated Checks
 
-These signals can be detected programmatically from the Markdown source.
+These signals are detected programmatically: `scripts/score.py` from the Markdown source,
+`scripts/seo_check.py` from the built page (title and description lengths, canonical, robots,
+sitemap, one H1, broken links, social tags, JSON-LD).
 
 ### Content Quality
 
@@ -147,7 +162,7 @@ These signals can be detected programmatically from the Markdown source.
 ### SEO Optimization
 
 - Heading hierarchy: `^#{1,6}` regex — no skipped levels
-- `excerpt:` present and ≤ 160 chars
+- `excerpt:` present, 70–160 chars; `<title>` 30–60 chars
 - Internal link count (relative URLs or same-domain)
 - External link count and rough tier classification
 - `slug:` kebab-case, no trailing slash

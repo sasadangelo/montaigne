@@ -135,10 +135,10 @@ The data model is in [`references/roadmap.md`](https://github.com/sasadangelo/mo
 | 1 | `/montaigne:idea <topic>` | Duplicate check, score on 5 dimensions, verdict | new entry, `idea` |
 | 2 | `/montaigne:planner <topic>` | Outline, front matter, series placement, hero brief | `planned` |
 | 3 | `/montaigne:research <topic> [links, notes]` | Your links fetched, 5 reference articles, `notes.md` in `.montaigne/research/<slug>/` | — |
-| 4 | `/montaigne:writer <topic>` | Complete draft in `_drafts/<slug>.md` | `draft` |
+| 4 | `/montaigne:writer <topic>` | Complete draft in `_drafts/<slug>.md`, with links to your related posts | `draft` |
 | 5 | `/montaigne:illustrator <slug>` | Hero image and diagrams as SVG, embedded in the draft | — |
-| 6 | `/montaigne:review <slug>` | Fix list, quality score; fixes applied on request | — |
-| 7 | `/montaigne:review publish <slug>` | Draft moved to `_posts/`, series index updated | `published` |
+| 6 | `/montaigne:review <slug>` | Measured checks, fact check, on-page SEO check, fix list, quality score; fixes applied on request | — |
+| 7 | `/montaigne:review publish <slug>` | Draft moved to `_posts/`, series index updated, links added from older posts | `published` |
 | 8 | commit and push | The site is built and deployed | — |
 | 9 | `/montaigne:medium-mirror <slug>` | Only with Medium mirroring on | `medium: true` |
 | 10 | `/montaigne:social <slug>` | One post per enabled channel, ready to publish | flags per channel |
@@ -157,6 +157,9 @@ Tips:
   the planner, add them to the command (`/montaigne:research <slug> <links and notes>`), or
   write them in `.montaigne/research/<slug>/seed.md`. The researcher starts from them, and the
   writer reads them first. Running the research again keeps them.
+- The review's on-page SEO check reads the post's page as Jekyll builds it: build the site
+  first with `JEKYLL_ENV=production bundle exec jekyll build --drafts` (the review asks). Give it
+  the post's main keyword, or let it take the first key search term of the plan.
 - You can skip steps: write the draft yourself and start from the review, or skip the research
   for a personal post.
 - The skills also start without the command when your request matches ("write the post we
@@ -207,9 +210,10 @@ local build): the classic GitHub Pages build does not run custom plugins. The pl
   guide, not the post.
 - **One post at a time through the pipeline**: the skills use the roadmap entry to know where a
   post is.
-- **Check the facts**: the writer and the researcher cite sources, but you sign the post.
-- **Review before publishing**, even your own drafts: it catches broken links, missing alt text
-  and front matter mistakes.
+- **Check the facts**: the review checks every cited claim against its source and flags the
+  figures without one, but you sign the post.
+- **Review before publishing**, even your own drafts: it catches broken links, missing alt text,
+  titles and descriptions too long for search results, and front matter mistakes.
 
 ## 10. Troubleshooting
 
@@ -221,4 +225,7 @@ local build): the classic GitHub Pages build does not run custom plugins. The pl
 | A category is refused | Add it to `categories` in the profile |
 | The calendar reports a channel you do not use | Set `enabled: false` for it in the profile |
 | No image in an X or LinkedIn preview | The hero is an SVG: install `social_image.rb` (section 7) |
+| The SEO check says the URLs point to localhost | The site was built by `jekyll serve`: build it with `JEKYLL_ENV=production bundle exec jekyll build --drafts` |
+| The SEO check finds two BlogPosting blocks on every post | The theme and `jekyll-seo-tag` both write JSON-LD: remove one from the layout |
+| The fact check cannot read a source | The site refuses automated clients or builds the page with JavaScript: the review fetches it another way, or check it yourself |
 | The Medium edition page is 404 | `medium: true` missing in the post, or the plugin not deployed |
