@@ -16,11 +16,14 @@ GitHub Pages from docs/ only) show.
 """
 
 import base64
+import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PORTRAIT = HERE / "src" / "montaigne.webp"
 OUT = HERE.parent.parent / "docs" / "assets"
+# The version the install scene shows, from the plugin manifest.
+VERSION = json.loads((HERE.parent.parent / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
 
 WIDTH, HEIGHT = 1200, 420
 
@@ -785,7 +788,7 @@ def install() -> str:
     scene += typed_line(tl, "add", "claude plugin marketplace add sasadangelo/montaigne", 64, 106, (0.4, 2.0))
     scene.append(output("added", 2.3, 136, "✓ Marketplace montaigne added"))
     scene += typed_line(tl, "inst", "claude plugin install montaigne@montaigne", 64, 186, (2.9, 4.3))
-    scene.append(output("installed", 4.6, 216, "✓ Installed montaigne 0.1.1"))
+    scene.append(output("installed", 4.6, 216, f"✓ Installed montaigne {VERSION}"))
     scene.append(output("contents", 4.8, 242, "  14 skills · 1 agent · 2 Jekyll plugins", "#a9a08f"))
     scene += typed_line(tl, "first", "/montaigne:onboarding", 64, 300, (7.4, 8.4), keep_cursor=True)
     scene.append(output("next", 8.7, 330, "→ learns your blog and your voice"))

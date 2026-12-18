@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-18
 
 - **Measured quality score.** `review/scripts/score.py` runs the scoring rubric's automated
   checks on a post's Markdown and gives each rubric item a measured cap: readability with the
@@ -26,6 +26,9 @@
   form, post URLs from the permalink, `published: false`, and fetching links.
 - Title and description limits, broken links, canonical and H1 problems added to the rubric's
   priorities; the Jekyll platform guide explains how to build the site for the checks.
+- **README and site:** four animated scenes (the pipeline, the install, the onboarding, the
+  calendar), demo GIFs recorded on a real blog, commands in collapsible groups, an example review,
+  and a FAQ, on GitHub and on the site's home page.
 
 ## 0.1.1 — 2026-12-17
 

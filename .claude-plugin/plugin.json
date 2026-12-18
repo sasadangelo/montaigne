@@ -1,7 +1,7 @@
 {
   "name": "montaigne",
   "displayName": "Montaigne",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A blog engine for Claude Code: onboarding for your blog, idea evaluation, planning, research, writing in your own style, SVG illustrations, review, an editorial calendar, and distribution on Medium, Substack and X.",
   "author": {
     "name": "Salvatore D'Angelo",
