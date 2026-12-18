@@ -7,15 +7,18 @@ and moves to the [changelog](https://github.com/sasadangelo/montaigne/blob/main/
 
 ### Phase 1: the README
 
-- **R1. Animated scenes.** Three or four looping SVG scenes in Montaigne's own style (Montaigne
-  with his quill and book, the navy and gold of the badges): the hero (from an idea to a
-  published post), the pipeline, the promotion on the channels, the install. CSS-only
-  animation, so GitHub shows them as plain images.
-- **R2. Demo GIFs.** Recorded with [VHS](https://github.com/charmbracelet/vhs) from a real
-  session on a demo blog: `/montaigne:blog` and one post from `idea` to `review`. The `.tape`
-  files live in the repository, so the GIFs can be recorded again when the skills change.
-- **R3. A new README layout.** Commands in collapsible groups, "How a post is made", an example
-  review scorecard, a FAQ.
+- ✅ **R1. Animated scenes.** Four looping SVG scenes in Montaigne's own style, with the navy
+  and gold of the badges: the hero (from an idea to a post ready on every channel), the
+  install, the onboarding and the calendar. CSS-only animation, so GitHub shows them as plain
+  images; `assets/readme/build.py` builds them from a timeline.
+- ✅ **R2. Demo GIFs.** Recorded from real sessions on a real blog: `/montaigne:blog`, an idea
+  evaluated with `/montaigne:idea`, and `/montaigne:calendar`.
+- ✅ **R3. A new README layout.** What you get, the demos, commands in collapsible groups, "How
+  a post is made" with an example review scorecard, the calendar, a FAQ.
+- **R4. The same changes on the site.** The home page of the
+  [Montaigne site](https://sasadangelo.github.io/montaigne/) gets the scenes, the demo GIFs and
+  the README's new sections. GitHub Pages serves only the `docs/` folder, so the scenes and the
+  GIFs have to be published there too.
 
 ### Phase 2: SEO for one post
 
