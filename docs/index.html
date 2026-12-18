@@ -17,49 +17,186 @@
     <img src="icon.png" alt="Montaigne logo: Michel de Montaigne with a quill and a glowing book">
     <div>
       <h1>Montaigne</h1>
-      <p>Your AI blog engine, inside Claude Code.</p>
+      <p>Your AI blog engine, inside Claude Code. From the idea to the posts that promote it, written in <em>your</em> voice.</p>
     </div>
   </header>
 
-  <p>Montaigne is a plugin for <a href="https://code.claude.com">Claude Code</a> that runs your blog's whole lifecycle with you. It evaluates ideas, plans posts, researches them, writes drafts in <em>your</em> style, draws the diagrams, reviews and publishes, keeps the editorial calendar, and prepares the posts that promote each article on X, Substack, LinkedIn, Instagram, Facebook and Medium.</p>
+  <nav class="jump" aria-label="On this page">
+    <a href="#see-it-in-action">Demo</a>
+    <a href="#install">Install</a>
+    <a href="#get-started">Get started</a>
+    <a href="#commands">Commands</a>
+    <a href="#how-a-post-is-made">How a post is made</a>
+    <a href="#faq">FAQ</a>
+    <a href="#documentation">Docs</a>
+    <a href="roadmap.html">Roadmap</a>
+    <a href="https://github.com/sasadangelo/montaigne">GitHub</a>
+  </nav>
+
+  <img class="scene" src="assets/hero.svg" width="1200" height="420" alt="Montaigne, the AI blog engine for Claude Code: you type /montaigne:idea with a topic and the idea is approved; the pipeline lights up stage by stage as the post is planned, researched, written line by line with a quill, illustrated with a hand-drawn picture, reviewed with a score that climbs to 92 out of 100, and promoted with a post ready for X, Substack, LinkedIn and Medium.">
+
+  <p><strong>Montaigne is a blog-engine plugin for <a href="https://code.claude.com">Claude Code</a>.</strong> It runs your blog's whole lifecycle with you: it evaluates ideas, plans posts, researches them, writes drafts in your style, draws the diagrams, reviews and publishes, keeps the editorial calendar, and prepares the posts that promote each article on X, Substack, LinkedIn, Instagram, Facebook and Medium.</p>
+
+  <h2 id="what-you-get">What you get</h2>
+  <ul class="features">
+    <li><strong>Posts in your voice.</strong> Montaigne reads the posts you already wrote and turns them into a style guide that every step follows: your tone, your structure, your way of closing.</li>
+    <li><strong>Ideas with a verdict.</strong> Each idea is scored, checked against the posts you already have, and approved, transformed or rejected before you spend a minute on it.</li>
+    <li><strong>Research that starts from you.</strong> Your angle, links and notes come first; then reference articles, sourced data and what competing posts leave out.</li>
+    <li><strong>A review that scores.</strong> A prioritised fix list with line numbers and a score out of 100 on content, SEO, E-E-A-T, technical elements and readiness for AI answers.</li>
+    <li><strong>An editorial calendar that knows the state of every post</strong>, from idea to published, and on which channels each one is still missing.</li>
+    <li><strong>Promotion ready for a click.</strong> One post per channel, written for that channel, opened in your browser with your own accounts. Nothing is published behind your back.</li>
+  </ul>
 
   <blockquote>
     <p>Michel de Montaigne invented the essay in 1580: writing in the first person to make sense of what you know. A blog is the same idea, four centuries later.</p>
   </blockquote>
 
-  <h2>How a post is made</h2>
+  <h2 id="see-it-in-action">See it in action</h2>
+  <p>Type <code>/montaigne:blog</code> to see every command:</p>
+  <img class="demo" src="assets/demo-commands.gif" width="900" height="569" loading="lazy" alt="Montaigne /montaigne:blog demo: the commands of the blog engine listed in Claude Code">
+  <p>Evaluate an idea: Montaigne checks it against the blog's posts and roadmap, scores it, and explains the verdict:</p>
+  <img class="demo" src="assets/demo-idea.gif" width="900" height="569" loading="lazy" alt="Montaigne /montaigne:idea demo: an idea for a post on an AI running coach checked for duplicates and scored on fit, uniqueness, reader value, authority and series potential">
+  <p>Look at the editorial calendar: the posts by status, the series, and what comes next:</p>
+  <img class="demo" src="assets/demo-calendar.gif" width="900" height="569" loading="lazy" alt="Montaigne /montaigne:calendar demo: the blog's roadmap shown by status, with the series and the planned posts">
+
+  <h2 id="install">Install</h2>
+  <img class="scene" src="assets/install.svg" width="1200" height="420" loading="lazy" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's fourteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
+  <p>You need <a href="https://claude.com/claude-code">Claude Code</a>, a <strong>Jekyll</strong> blog in a Git repository (other platforms are planned), and <a href="https://docs.astral.sh/uv/"><code>uv</code></a> to run the helper scripts: it installs their Python dependencies by itself.</p>
+  <pre>claude plugin marketplace add sasadangelo/montaigne
+claude plugin install montaigne@montaigne</pre>
+  <p>Add <code>--scope project</code> to the install, run from your blog's repository, to enable it for that repository only and share the setting with your collaborators.</p>
+
+  <h2 id="get-started">Get started</h2>
+  <img class="scene" src="assets/onboarding.svg" width="1200" height="420" loading="lazy" alt="Montaigne's onboarding: you type /montaigne:onboarding; Montaigne reads your posts one by one, learns your voice, audience, structure, code languages, categories and channels, and writes the blog's profile, .montaigne/profile.yml, and its style guide, .montaigne/style.md.">
+  <p>In your blog's repository:</p>
+  <pre>/montaigne:onboarding</pre>
+  <p>The onboarding reads your <code>_config.yml</code> and your posts, asks you to confirm what it found (title, author, categories, channels), and writes <code>.montaigne/profile.yml</code> and your style guide <code>.montaigne/style.md</code>. Then:</p>
+  <pre>/montaigne:idea a post about &lt;topic&gt;</pre>
+  <p>and follow the pipeline:</p>
   <ul class="pipeline">
     <li>idea</li><li>planner</li><li>research</li><li>writer</li><li>illustrator</li><li>review</li><li>social</li>
   </ul>
-  <p>Each step is a skill you call in Claude Code, and each one stops for your decision before the next. Nothing is published behind your back: posts for the channels are prepared for a paste and a click by you.</p>
 
-  <h2>What it does</h2>
+  <h2 id="commands">Commands</h2>
+  <p>Fourteen commands in four groups. Open one to see what is inside; <code>/montaigne:blog</code> lists them all, and the skills also start on their own when a request matches them (“evaluate this idea”, “what is not distributed yet?”).</p>
+
+  <details>
+    <summary><strong>Set up</strong> (3 commands)</summary>
+    <ul>
+      <li><code>/montaigne:onboarding</code>: Set up the blog, or change its settings</li>
+      <li><code>/montaigne:style</code>: Apply, explain or update the style guide</li>
+      <li><code>/montaigne:blog [command] [topic or slug]</code>: List the commands, or route a request to the right one</li>
+    </ul>
+  </details>
+  <details>
+    <summary><strong>Plan</strong> (4 commands)</summary>
+    <ul>
+      <li><code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy</li>
+      <li><code>/montaigne:idea &lt;topic&gt;</code>: Evaluate an idea: approve, transform or reject, with a duplicate check</li>
+      <li><code>/montaigne:planner &lt;topic&gt;</code>: Plan an approved idea: outline, front matter, series placement</li>
+      <li><code>/montaigne:calendar</code>: The editorial calendar and what has been shared on each channel</li>
+    </ul>
+  </details>
+  <details>
+    <summary><strong>Write</strong> (4 commands)</summary>
+    <ul>
+      <li><code>/montaigne:research &lt;topic&gt; [links, notes]</code>: Your links and notes, reference articles, data and competitor gaps</li>
+      <li><code>/montaigne:writer &lt;topic&gt;</code>: Write the draft in the blog's style</li>
+      <li><code>/montaigne:illustrator &lt;slug&gt;</code>: Draw the hero image and the diagrams as hand-drawn SVG</li>
+      <li><code>/montaigne:review &lt;slug&gt;</code>: Check the draft, score it, fix it and publish it</li>
+    </ul>
+  </details>
+  <details>
+    <summary><strong>Promote</strong> (3 commands)</summary>
+    <ul>
+      <li><code>/montaigne:social &lt;slug&gt;</code>: One post per enabled channel, opened ready to publish</li>
+      <li><code>/montaigne:medium-mirror &lt;slug&gt;</code>: Mirror a published post on Medium</li>
+      <li><code>/montaigne:medium-importer</code>: Import an article you published on Medium</li>
+    </ul>
+  </details>
+
+  <h2 id="how-a-post-is-made">How a post is made</h2>
   <div class="table-wrap">
   <table>
-    <tr><th>Stage</th><th>Skill</th><th>You get</th></tr>
-    <tr><td>Set up</td><td><code>onboarding</code></td><td>Your blog's profile and style guide, read from your posts</td></tr>
-    <tr><td>Strategy</td><td><code>advisor</code></td><td>Content gaps, priorities, channel strategy</td></tr>
-    <tr><td>Idea</td><td><code>idea</code></td><td>A scored verdict: approve, transform or reject, with a duplicate check</td></tr>
-    <tr><td>Plan</td><td><code>planner</code></td><td>Outline, front matter, series placement</td></tr>
-    <tr><td>Research</td><td><code>research</code></td><td>5 reference articles, sourced data, competitor gaps</td></tr>
-    <tr><td>Write</td><td><code>writer</code></td><td>A complete draft in your voice and format</td></tr>
-    <tr><td>Illustrate</td><td><code>illustrator</code></td><td>Hero image and diagrams as hand-drawn SVG</td></tr>
-    <tr><td>Review</td><td><code>review</code></td><td>A prioritised fix list, a quality score, then publication</td></tr>
-    <tr><td>Calendar</td><td><code>calendar</code></td><td>The roadmap: what is planned, drafted, published, distributed</td></tr>
-    <tr><td>Promote</td><td><code>social</code></td><td>One post per enabled channel, opened ready to publish</td></tr>
-    <tr><td>Medium</td><td><code>medium-mirror</code>, <code>medium-importer</code></td><td>Mirror posts on Medium, import articles from it</td></tr>
+    <tr><th>Step</th><th>Command</th><th>You get</th><th>Roadmap</th></tr>
+    <tr><td>1. Idea</td><td><code>idea</code></td><td>A scored verdict: approve, transform or reject</td><td><code>idea</code></td></tr>
+    <tr><td>2. Plan</td><td><code>planner</code></td><td>Outline, front matter, series placement, hero brief</td><td><code>planned</code></td></tr>
+    <tr><td>3. Research</td><td><code>research</code></td><td>Your seed, 5 reference articles, sourced data, competitor gaps</td><td></td></tr>
+    <tr><td>4. Write</td><td><code>writer</code></td><td>A complete draft in your voice and format</td><td><code>draft</code></td></tr>
+    <tr><td>5. Illustrate</td><td><code>illustrator</code></td><td>Hero image and diagrams as hand-drawn SVG</td><td></td></tr>
+    <tr><td>6. Review</td><td><code>review</code></td><td>A prioritised fix list and a quality score; the fixes you approve</td><td></td></tr>
+    <tr><td>7. Publish</td><td><code>review</code></td><td>The post moved to your posts folder, the series index updated</td><td><code>published</code></td></tr>
+    <tr><td>8. Promote</td><td><code>social</code>, <code>medium-mirror</code></td><td>One post per channel, ready for a click</td><td><code>distributed</code></td></tr>
   </table>
   </div>
 
-  <h2 id="install">Install</h2>
-  <p>You need a <strong>Jekyll</strong> blog in a Git repository (other platforms are planned) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs the helper scripts. In Claude Code:</p>
-  <pre>/plugin marketplace add sasadangelo/montaigne
-/plugin install montaigne@montaigne</pre>
-  <p>Then, in your blog's repository, run the onboarding. It reads your <code>_config.yml</code> and your posts, asks you to confirm what it found (title, author, categories, channels) and writes your profile and your style guide:</p>
-  <pre>/montaigne:onboarding
-/montaigne:idea a post about &lt;topic&gt;</pre>
+  <details>
+    <summary><strong>See a review</strong>: the scorecard the review returns</summary>
+<pre>## Review: "Docker Volumes in Practice"
+Origin: written for the blog
 
-  <h2>Documentation</h2>
+### 🟡 IMPORTANT (degrades quality)
+1. [line ~84] code block without a language tag → add `yaml`
+
+### 🔵 MINOR (polish)
+1. [line ~132] alt text "diagram" → describe what the diagram shows
+
+### 📊 Quality score
+| Category              | Score | Max |
+|-----------------------|-------|-----|
+| Content Quality       | 28    | 30  |
+| SEO Optimization      | 22    | 25  |
+| E-E-A-T Signals       | 14    | 15  |
+| Technical Elements    | 14    | 15  |
+| AI Citation Readiness | 14    | 15  |
+| **Total**             | **92**| 100 |
+
+**Rating:** Exceptional
+92/100 — 0 critical, 1 important, 1 minor. Needs minor fixes.</pre>
+    <p>Example scores. The review applies the fixes you approve, then publishes the post.</p>
+  </details>
+
+  <p>The whole pipeline, with what every step reads and writes, is in <a href="pipeline.html">the post pipeline</a>.</p>
+
+  <h2 id="the-calendar">The calendar</h2>
+  <img class="scene" src="assets/calendar.svg" width="1200" height="420" loading="lazy" alt="Montaigne's calendar: a board with four columns, idea, planned, draft and published; a post on Docker volumes moves from idea to published, then its distribution flags light up for X, LinkedIn, Medium and Substack, and the gaps of an older post are filled.">
+  <p>Every idea, draft and published post is one entry in your blog's roadmap (<code>_data/roadmap.yml</code>), with its status, its series, its date and a flag for every channel. The calendar shows where each post is, and on which channels a published post is still missing, so nothing written is left unpromoted.</p>
+
+  <h2 id="faq">FAQ</h2>
+  <details>
+    <summary><strong>Is it free?</strong></summary>
+    <p>Yes. Montaigne is MIT licensed and runs on your Claude Code plan. It needs no API keys and no paid service.</p>
+  </details>
+  <details>
+    <summary><strong>Does it publish anything on its own?</strong></summary>
+    <p>No. The draft becomes a post only when you approve the review, and pushing it live is your commit. On the channels, Montaigne writes each post and opens the page to publish it, with the text ready to paste: the click is yours.</p>
+  </details>
+  <details>
+    <summary><strong>Will the posts sound like me?</strong></summary>
+    <p>That is the point of the onboarding. It learns your voice, structure and habits from the posts you already wrote, and writes them down in a style guide you can read and change. The writer follows it, and the review checks every draft against it.</p>
+  </details>
+  <details>
+    <summary><strong>Does it make up facts?</strong></summary>
+    <p>It is built not to. The research starts from your own links and notes and keeps the source of every figure, the writer cites them, and the review flags numbers, dates and quotes without a source as critical. You should still read what you publish.</p>
+  </details>
+  <details>
+    <summary><strong>Which blogs does it work with?</strong></summary>
+    <p>Jekyll blogs in a Git repository today, including those on GitHub Pages. The skills are generic; what is specific to a platform lives in one guide per platform, so others can be added.</p>
+  </details>
+  <details>
+    <summary><strong>How is it different from asking Claude to write a post?</strong></summary>
+    <p>A prompt gives you one draft. Montaigne keeps your blog's profile, style guide and roadmap in your repository, so every step knows your blog: which ideas you already covered, which series a post belongs to, how you write, and where each post still has to be shared.</p>
+  </details>
+  <details>
+    <summary><strong>Does my content leave my computer?</strong></summary>
+    <p>Montaigne runs inside Claude Code, so your drafts are sent to Claude, as anything else you work on there. The research reads public web pages. Your profile, style guide, roadmap and drafts are files in your blog's repository, and posting on the channels happens in your browser, with your own accounts.</p>
+  </details>
+  <details>
+    <summary><strong>What is coming next?</strong></summary>
+    <p>SEO checks measured by scripts, a fact check of the cited sources, internal link suggestions, a blog-wide audit, and monthly KPIs from Google Analytics and Search Console. See the <a href="roadmap.html">roadmap</a>.</p>
+  </details>
+
+  <h2 id="documentation">Documentation</h2>
   <div class="cards">
     <a class="card" href="guide.html">
       <span class="card-icon" aria-hidden="true">📖</span>
@@ -80,9 +217,6 @@
       <span class="card-button">Build on it →</span>
     </a>
   </div>
-
-  <h2>Your data</h2>
-  <p>Montaigne has no servers of its own. Your profile, style guide and roadmap are files in your blog's repository; the research and the drafts stay on your machine until you publish them. Posting on the channels always happens in your browser, with your own accounts.</p>
 
   <footer>
     Montaigne is open source under the MIT license. ·

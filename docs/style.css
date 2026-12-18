@@ -73,3 +73,24 @@ main.doc { padding-top: 2rem; }
 .card-button { align-self: flex-start; margin-top: .6rem; padding: .45rem .95rem; border-radius: 10px; background: var(--accent); color: var(--bg); font-weight: 600; font-size: .95rem; }
 .card:hover .card-button { background: var(--gold); }
 td code { white-space: nowrap; }
+
+/* Home page: jump links, scenes, demos, features, collapsible groups */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+h2[id] { scroll-margin-top: 1rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: -.5rem 0 1.75rem; font-size: .95rem; }
+.jump a { padding: .2rem .7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); text-decoration: none; }
+.jump a:hover, .jump a:focus-visible { border-color: var(--gold); }
+img.scene, img.demo { display: block; width: 100%; height: auto; margin: 1.25rem 0; border: 1px solid var(--border); border-radius: 14px; }
+img.demo { background: #000; box-shadow: 0 8px 22px rgba(0, 0, 0, .14); }
+.features { padding-left: 1.2rem; }
+.features li { margin: .45rem 0; }
+.features li::marker { color: var(--gold); }
+details { margin: .6rem 0; padding: .55rem 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+details[open] { padding-bottom: .9rem; }
+summary { cursor: pointer; color: var(--accent); }
+summary strong { font-family: var(--serif); font-size: 1.05rem; }
+details > ul { margin: .6rem 0 0; padding-left: 1.2rem; }
+details > ul li { margin: .3rem 0; }
+details > pre { margin: .75rem 0 .5rem; background: var(--bg); font-size: .82em; }
+details > p { margin: .6rem 0 0; }

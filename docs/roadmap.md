@@ -15,10 +15,11 @@ and moves to the [changelog](https://github.com/sasadangelo/montaigne/blob/main/
   evaluated with `/montaigne:idea`, and `/montaigne:calendar`.
 - ✅ **R3. A new README layout.** What you get, the demos, commands in collapsible groups, "How
   a post is made" with an example review scorecard, the calendar, a FAQ.
-- **R4. The same changes on the site.** The home page of the
-  [Montaigne site](https://sasadangelo.github.io/montaigne/) gets the scenes, the demo GIFs and
-  the README's new sections. GitHub Pages serves only the `docs/` folder, so the scenes and the
-  GIFs have to be published there too.
+- ✅ **R4. The same changes on the site.** The home page of the
+  [Montaigne site](https://sasadangelo.github.io/montaigne/) has the scenes, the demo GIFs and
+  the README's sections, with the commands and the FAQ in collapsible groups. GitHub Pages
+  serves only the `docs/` folder, so the scenes and the GIFs live in `docs/assets/`, where the
+  README shows them from too.
 
 ### Phase 2: SEO for one post
 

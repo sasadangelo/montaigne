@@ -1,4 +1,4 @@
-<img src="assets/readme/hero.svg" width="100%" alt="Montaigne, the AI blog engine for Claude Code: you type /montaigne:idea with a topic and the idea is approved; the pipeline lights up stage by stage as the post is planned, researched, written line by line with a quill, illustrated with a hand-drawn picture, reviewed with a score that climbs to 92 out of 100, and promoted with a post ready for X, Substack, LinkedIn and Medium.">
+<img src="docs/assets/hero.svg" width="100%" alt="Montaigne, the AI blog engine for Claude Code: you type /montaigne:idea with a topic and the idea is approved; the pipeline lights up stage by stage as the post is planned, researched, written line by line with a quill, illustrated with a hand-drawn picture, reviewed with a score that climbs to 92 out of 100, and promoted with a post ready for X, Substack, LinkedIn and Medium.">
 
 <h1 align="center">Montaigne 🪶</h1>
 
@@ -54,20 +54,20 @@ What you get:
 
 Type `/montaigne:blog` to see every command:
 
-![Montaigne /montaigne:blog demo: the commands of the blog engine listed in Claude Code](assets/readme/demo-commands.gif)
+![Montaigne /montaigne:blog demo: the commands of the blog engine listed in Claude Code](docs/assets/demo-commands.gif)
 
 Evaluate an idea: Montaigne checks it against the blog's posts and roadmap, scores it, and
 explains the verdict:
 
-![Montaigne /montaigne:idea demo: an idea for a post on an AI running coach checked for duplicates and scored on fit, uniqueness, reader value, authority and series potential](assets/readme/demo-idea.gif)
+![Montaigne /montaigne:idea demo: an idea for a post on an AI running coach checked for duplicates and scored on fit, uniqueness, reader value, authority and series potential](docs/assets/demo-idea.gif)
 
 Look at the editorial calendar: the posts by status, the series, and what comes next:
 
-![Montaigne /montaigne:calendar demo: the blog's roadmap shown by status, with the series and the planned posts](assets/readme/demo-calendar.gif)
+![Montaigne /montaigne:calendar demo: the blog's roadmap shown by status, with the series and the planned posts](docs/assets/demo-calendar.gif)
 
 ## Install
 
-<img src="assets/readme/install.svg" width="100%" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's fourteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
+<img src="docs/assets/install.svg" width="100%" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's fourteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
 
 You need [Claude Code](https://claude.com/claude-code), a **Jekyll** blog in a Git repository
 (other platforms are planned), and [`uv`](https://docs.astral.sh/uv/) to run the helper scripts:
@@ -83,7 +83,7 @@ repository only and share the setting with your collaborators.
 
 ## Get started
 
-<img src="assets/readme/onboarding.svg" width="100%" alt="Montaigne's onboarding: you type /montaigne:onboarding; Montaigne reads your posts one by one, learns your voice, audience, structure, code languages, categories and channels, and writes the blog's profile, .montaigne/profile.yml, and its style guide, .montaigne/style.md.">
+<img src="docs/assets/onboarding.svg" width="100%" alt="Montaigne's onboarding: you type /montaigne:onboarding; Montaigne reads your posts one by one, learns your voice, audience, structure, code languages, categories and channels, and writes the blog's profile, .montaigne/profile.yml, and its style guide, .montaigne/style.md.">
 
 In your blog's repository:
 
@@ -198,7 +198,7 @@ The whole pipeline, with what every step reads and writes, is in
 
 ## The calendar
 
-<img src="assets/readme/calendar.svg" width="100%" alt="Montaigne's calendar: a board with four columns, idea, planned, draft and published; a post on Docker volumes moves from idea to published, then its distribution flags light up for X, LinkedIn, Medium and Substack, and the gaps of an older post are filled.">
+<img src="docs/assets/calendar.svg" width="100%" alt="Montaigne's calendar: a board with four columns, idea, planned, draft and published; a post on Docker volumes moves from idea to published, then its distribution flags light up for X, LinkedIn, Medium and Substack, and the gaps of an older post are filled.">
 
 Every idea, draft and published post is one entry in your blog's roadmap (`_data/roadmap.yml`),
 with its status, its series, its date and a flag for every channel. The calendar shows where

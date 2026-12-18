@@ -9,6 +9,9 @@ Each scene has a timeline in seconds. Every animated element is hidden at the st
 loop, appears at its moment, and stays until the whole scene fades out and starts again. With
 "reduce motion" set, or without CSS animation, a scene shows its last frame, complete.
 
+The scenes are written to docs/assets/, which both the README and the Montaigne site (served by
+GitHub Pages from docs/ only) show.
+
   python3 assets/readme/build.py        # writes hero.svg, onboarding.svg, calendar.svg and install.svg
 """
 
@@ -17,6 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PORTRAIT = HERE / "src" / "montaigne.webp"
+OUT = HERE.parent.parent / "docs" / "assets"
 
 WIDTH, HEIGHT = 1200, 420
 
@@ -843,9 +847,9 @@ def install() -> str:
 
 
 def main() -> None:
-    """Write every scene next to this script."""
+    """Write every scene to docs/assets/."""
     for name, scene in [("hero", hero), ("onboarding", onboarding), ("calendar", calendar), ("install", install)]:
-        (HERE / f"{name}.svg").write_text(scene(), encoding="utf-8")
+        (OUT / f"{name}.svg").write_text(scene(), encoding="utf-8")
 
 
 if __name__ == "__main__":
