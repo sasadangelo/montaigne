@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 — 2026-12-19
 
 - **Blog audit.** `advisor/scripts/audit.py` checks the whole blog: the measured score and the
   on-page SEO check of every post, worst first; broken links across the built site (posts, pages,
