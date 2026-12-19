@@ -1,0 +1,25 @@
+# Montaigne is a Claude Code plugin, not a Python package: its scripts declare their own
+# dependencies inline (PEP 723) and run with `uv run`. This file only configures the tools.
+
+# Ruff formats and lints the scripts:
+#   uvx ruff format .
+#   uvx ruff check --fix .
+[tool.ruff]
+line-length = 120
+target-version = "py310"  # the scripts' requires-python
+extend-exclude = ["*.md"]  # the code blocks of the guides are aligned by hand
+
+[tool.ruff.lint]
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # Pyflakes
+    "I",  # import order
+]
+
+[tool.ruff.lint.isort]
+# Imports in one block, sections in order, no blank line between them.
+no-lines-before = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+[tool.ruff.format]
+quote-style = "double"

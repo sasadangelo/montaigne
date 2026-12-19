@@ -17,7 +17,6 @@ Usage:
 
 import sys
 from pathlib import Path
-
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
@@ -51,7 +50,7 @@ def cmd_show(entries, _channels):
         emoji = STATUS_EMOJI.get(status, "")
         print(f"\n{emoji} {status.upper()} ({len(items)})")
         print(f"  {'ID':<35} {'TITLE':<50} {'CAT':<22} {'SCHEDULED':<12}")
-        print(f"  {'-'*35} {'-'*50} {'-'*22} {'-'*12}")
+        print(f"  {'-' * 35} {'-' * 50} {'-' * 22} {'-' * 12}")
         for e in items:
             print(
                 f"  {truncate(e.get('id', ''), 35):<35} "
@@ -69,7 +68,7 @@ def cmd_calendar(entries, _channels):
         return
     print(f"\n📆 CALENDAR ({len(scheduled)} posts)")
     print(f"  {'DATE':<12} {'STATUS':<10} {'TITLE':<55} {'SERIES'}")
-    print(f"  {'-'*12} {'-'*10} {'-'*55} {'-'*30}")
+    print(f"  {'-' * 12} {'-' * 10} {'-' * 55} {'-' * 30}")
     for e in scheduled:
         print(
             f"  {str(e.get('scheduled', '')):<12} "
@@ -88,17 +87,14 @@ def cmd_gaps(entries, channels):
         print("No published posts found.")
         return
 
-    gaps = [
-        e for e in published
-        if any(not (e.get("distributed") or {}).get(ch, False) for ch in channels)
-    ]
+    gaps = [e for e in published if any(not (e.get("distributed") or {}).get(ch, False) for ch in channels)]
     if not gaps:
         print("✅ All published posts are on every enabled channel.")
         return
 
     print(f"\n🔴 DISTRIBUTION GAPS ({len(gaps)} posts)\n")
     print(f"  {'TITLE':<50} " + " ".join(f"{ch[:4]:>6}" for ch in channels))
-    print(f"  {'-'*50} " + " ".join(f"{'------':>6}" for _ in channels))
+    print(f"  {'-' * 50} " + " ".join(f"{'------':>6}" for _ in channels))
     for e in gaps:
         dist = e.get("distributed") or {}
         flags = " ".join(f"{'  ✅':>6}" if dist.get(ch) else f"{'  ❌':>6}" for ch in channels)

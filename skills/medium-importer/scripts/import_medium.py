@@ -31,7 +31,6 @@ import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
-
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
@@ -53,9 +52,9 @@ MEDIUM_DOMAINS = (
 )
 
 # Set from the profile in main().
-IMAGES_DIR = "assets/img"   # images folder, relative to the site root
-IMAGE_ATTRS = ""            # e.g. {:width="760" height="400" .responsive_img}
-CLOSING_BLOCK = ""          # appended to every post
+IMAGES_DIR = "assets/img"  # images folder, relative to the site root
+IMAGE_ATTRS = ""  # e.g. {:width="760" height="400" .responsive_img}
+CLOSING_BLOCK = ""  # appended to every post
 SERIES_KEY = "post_series_id"
 
 # ---------------------------------------------------------------------------
@@ -71,9 +70,7 @@ def slugify(text: str) -> str:
     return text.strip("-")
 
 
-def download_image(
-    url: str, dest_dir: Path, rename_as: str | None = None
-) -> str | None:
+def download_image(url: str, dest_dir: Path, rename_as: str | None = None) -> str | None:
     """
     Download an image to dest_dir and return the local filename, or None on failure.
     If rename_as is provided, the file is saved with that name (extension preserved
@@ -90,11 +87,7 @@ def download_image(
         if rename_as:
             name = re.sub(r"[^a-zA-Z0-9._-]", "-", rename_as) + suffix
         else:
-            name = (
-                re.sub(r"[^a-zA-Z0-9._-]", "_", original_name)
-                if original_name
-                else "image.png"
-            )
+            name = re.sub(r"[^a-zA-Z0-9._-]", "_", original_name) if original_name else "image.png"
 
         dest = dest_dir / name
         if not dest.exists():
@@ -197,7 +190,7 @@ def html_to_markdown(
             for i, li in enumerate(node.find_all("li", recursive=False)):
                 li_md = "".join(convert(c) for c in li.children).strip()
                 if tag == "ol":
-                    items.append(f"{i+1}. {li_md}")
+                    items.append(f"{i + 1}. {li_md}")
                 else:
                     items.append(f"- {li_md}")
             return "\n\n" + "\n".join(items) + "\n\n"
@@ -207,7 +200,7 @@ def html_to_markdown(
 
         if tag == "blockquote":
             lines = children_md.strip().splitlines()
-            return "\n\n" + "\n".join(f"> {l}" for l in lines) + "\n\n"
+            return "\n\n" + "\n".join(f"> {line}" for line in lines) + "\n\n"
 
         if tag == "pre":
             # Detect language hint from a nested <code class="language-X">
@@ -279,9 +272,7 @@ def html_to_markdown(
             alt = node.get("alt", "")
 
             # Skip tracking pixels
-            if "stat?event" in src or (
-                node.get("width") == "1" and node.get("height") == "1"
-            ):
+            if "stat?event" in src or (node.get("width") == "1" and node.get("height") == "1"):
                 return ""
 
             inline_img_counter[0] += 1
@@ -370,9 +361,7 @@ def convert_medium_html(
         first_figure.decompose()
 
     downloaded_images: list[str] = []
-    body_md = html_to_markdown(
-        soup, assets_dir, blog_slugs, downloaded_images, slug=slug
-    )
+    body_md = html_to_markdown(soup, assets_dir, blog_slugs, downloaded_images, slug=slug)
 
     # Clean up excessive blank lines
     body_md = re.sub(r"\n{3,}", "\n\n", body_md).strip()
@@ -389,19 +378,14 @@ def convert_medium_html(
     # --- Hero image ---
     hero_filename = None
     if hero_src_from_content:
-        hero_filename = download_image(
-            hero_src_from_content, assets_dir, rename_as=f"{slug}-hero"
-        )
+        hero_filename = download_image(hero_src_from_content, assets_dir, rename_as=f"{slug}-hero")
 
     hero_name = hero_filename or (downloaded_images[0] if downloaded_images else None) or hero_image_hint
     hero_line = f"\n{image_markup(title, hero_name)}\n" if hero_name else ""
 
     # --- Front matter ---
     hero_img_filename = (
-        hero_filename
-        or (downloaded_images[0] if downloaded_images else None)
-        or hero_image_hint
-        or "placeholder.png"
+        hero_filename or (downloaded_images[0] if downloaded_images else None) or hero_image_hint or "placeholder.png"
     )
     fm_lines = [
         "---",

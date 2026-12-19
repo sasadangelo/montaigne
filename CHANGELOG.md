@@ -24,6 +24,7 @@
   posts, and opportunities (low-CTR queries, pages ranking 8 to 20).
 - The shared module reads the stored KPIs and the modified date, and finds aged passages; years
   from before a post was written are history, not aged.
+- **Ruff** formats and lints the scripts, configured in `pyproject.toml`, in place of black, isort and flake8.
 - The on-page SEO check finds the page in the sitemap of a development build, and `refresh`,
   `kpi` and the audit have their place in `/montaigne:blog`, the onboarding and the guides.
 

@@ -22,7 +22,6 @@ work from anywhere inside the blog's repository.
 
 import sys
 from pathlib import Path
-
 import yaml
 
 PROFILE_DIR = ".montaigne"
@@ -62,9 +61,7 @@ class Profile:
     def channels(self) -> list[str]:
         """Every channel the profile lists, known ones first."""
         listed = list((self.get("channels") or {}).keys())
-        return [c for c in KNOWN_CHANNELS if c in listed] + [
-            c for c in listed if c not in KNOWN_CHANNELS
-        ]
+        return [c for c in KNOWN_CHANNELS if c in listed] + [c for c in listed if c not in KNOWN_CHANNELS]
 
     @property
     def active_channels(self) -> list[str]:

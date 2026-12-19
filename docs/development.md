@@ -213,6 +213,14 @@ They print Markdown for the skill to read, or JSON with `--json`.
 Scripts take text on stdin (skills pass it with a quoted heredoc, `<<'EOF'`, which needs no
 escaping), print what they did, and exit non-zero with a clear message on error.
 
+[Ruff](https://docs.astral.sh/ruff/) formats and lints the scripts, with the settings in
+`pyproject.toml` (lines of 120 characters, the pycodestyle and Pyflakes rules, sorted imports):
+
+```shell
+uvx ruff format .
+uvx ruff check --fix .
+```
+
 ## 7. Adding a platform
 
 1. Create `platforms/<name>/PLATFORM.md` with the same sections as Jekyll's: detection, files,
@@ -233,6 +241,7 @@ escaping), print what they did, and exit non-zero with a clear message on error.
 ## 9. Testing
 
 - `claude plugin validate .` checks the manifests and paths.
+- `uvx ruff format --check .` and `uvx ruff check .` must pass.
 - Scripts: run them on a test blog with a profile (for example a copy of a real blog in a
   temporary folder), with `--check` or `--html` options where they exist, which do not open a
   browser or touch the clipboard.

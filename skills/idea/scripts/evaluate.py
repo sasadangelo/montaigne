@@ -18,7 +18,6 @@ Usage:
 import re
 import sys
 from pathlib import Path
-
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
@@ -75,12 +74,65 @@ STOPWORDS_EN = {
 
 STOPWORDS_BY_LANGUAGE = {
     "it": {
-        "di", "del", "dello", "della", "dei", "degli", "delle", "da", "dal", "dallo", "dalla",
-        "dai", "dagli", "dalle", "nel", "nello", "nella", "nei", "negli", "nelle", "con", "sul",
-        "sullo", "sulla", "sull", "sui", "sugli", "sulle", "per", "tra", "fra", "gli", "una",
-        "uno", "che", "non", "come", "perché", "cosa", "quando", "dove", "mio", "mia", "miei",
-        "mie", "suo", "sua", "suoi", "sue", "sono", "anche", "più", "meno", "questo", "questa",
-        "quello", "quella", "post", "articolo",
+        "di",
+        "del",
+        "dello",
+        "della",
+        "dei",
+        "degli",
+        "delle",
+        "da",
+        "dal",
+        "dallo",
+        "dalla",
+        "dai",
+        "dagli",
+        "dalle",
+        "nel",
+        "nello",
+        "nella",
+        "nei",
+        "negli",
+        "nelle",
+        "con",
+        "sul",
+        "sullo",
+        "sulla",
+        "sull",
+        "sui",
+        "sugli",
+        "sulle",
+        "per",
+        "tra",
+        "fra",
+        "gli",
+        "una",
+        "uno",
+        "che",
+        "non",
+        "come",
+        "perché",
+        "cosa",
+        "quando",
+        "dove",
+        "mio",
+        "mia",
+        "miei",
+        "mie",
+        "suo",
+        "sua",
+        "suoi",
+        "sue",
+        "sono",
+        "anche",
+        "più",
+        "meno",
+        "questo",
+        "questa",
+        "quello",
+        "quella",
+        "post",
+        "articolo",
     },
 }
 
@@ -115,9 +167,7 @@ def post_keywords(posts_dir: Path, slug: str) -> str:
 
 
 def entry_tokens(entry: dict, posts_dir: Path, idea_words: list[str]) -> set[str]:
-    text = " ".join(
-        str(entry.get(key, "") or "") for key in ("title", "id", "category", "series", "notes")
-    )
+    text = " ".join(str(entry.get(key, "") or "") for key in ("title", "id", "category", "series", "notes"))
     if entry.get("status") == "published" and entry.get("slug"):
         text += " " + post_keywords(posts_dir, entry["slug"])
     tokens = tokenize(text)
@@ -173,24 +223,20 @@ def main():
         return
 
     print(f"  {'SCORE':>6}  {'STATUS':<10} {'TITLE':<55} {'SHARED KEYWORDS'}")
-    print(f"  {'------':>6}  {'-'*10} {'-'*55} {'-'*30}")
+    print(f"  {'------':>6}  {'-' * 10} {'-' * 55} {'-' * 30}")
     for score, e, shared in top:
         bar = "█" * int(score * 10) + "░" * (10 - int(score * 10))
         shared_str = ", ".join(sorted(shared)[:5])
         title = e.get("title", "")
         title = title if len(title) <= 55 else title[:54] + "…"
-        print(
-            f"  {score:>5.0%}  [{bar}]  {e.get('status',''):<10} {title:<55}  {shared_str}"
-        )
+        print(f"  {score:>5.0%}  [{bar}]  {e.get('status', ''):<10} {title:<55}  {shared_str}")
 
     # Highlight high-risk overlaps
     high = [(s, e, sh) for s, e, sh in top if s >= 0.35]
     if high:
         print("\n⚠️  HIGH OVERLAP (≥35%) — review before approving:")
         for score, e, shared in high:
-            print(
-                f"   - [{score:.0%}] {e.get('title','')}  (status: {e.get('status','')})"
-            )
+            print(f"   - [{score:.0%}] {e.get('title', '')}  (status: {e.get('status', '')})")
     else:
         print("\n✅ No high-overlap posts detected (all scores < 35%).")
 
