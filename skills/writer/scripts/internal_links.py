@@ -22,7 +22,6 @@ Usage:
 """
 
 import json
-import math
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -32,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from montaigne_posts import (  # noqa: E402
     Block,
     Post,
+    TopicIndex,
     blocks,
     find_post,
     link_target,
@@ -75,68 +75,6 @@ class Report:
 
 
 # ---------------------------------------------------------------------------------------- vectors
-
-
-class Index:
-    """TF-IDF vectors of the posts, from their title, tags, categories, excerpt, headings and text."""
-
-    def __init__(self, posts: list[Post], skip: set[str]) -> None:
-        self.skip = skip
-        self.terms = {id(p): self.document(p) for p in posts}
-        frequency = Counter(t for terms in self.terms.values() for t in set(terms))
-        self.count = len(posts)
-        self.idf = {t: math.log((1 + self.count) / (1 + n)) + 1 for t, n in frequency.items()}
-        self.vectors = {key: self.vector(terms) for key, terms in self.terms.items()}
-
-    def document(self, post: Post) -> Counter:
-        """The weighted terms of a post: what it is about counts more than what it mentions."""
-        heads = [b.text for b in blocks(post) if b.kind == "heading"]
-        body = " ".join(b.text for b in blocks(post) if b.kind != "heading")
-        weighted = [
-            (post.title, 4),
-            (" ".join(post.tags), 3),
-            (" ".join(post.categories), 1),
-            (str(post.front_matter.get("excerpt") or ""), 2),
-            (" ".join(heads), 2),
-            (body, 1),
-        ]
-        terms: Counter = Counter()
-        for text, weight in weighted:
-            for term in self.terms_of(text):
-                terms[term] += weight
-        return terms
-
-    def terms_of(self, text: str) -> list[str]:
-        """Words and two-word phrases of a text, without stopwords."""
-        tokens = tokenize(text, self.skip)
-        return tokens + [f"{a} {b}" for a, b in zip(tokens, tokens[1:])]
-
-    def vector(self, terms: Counter) -> dict[str, float]:
-        vector = {t: (1 + math.log(n)) * self.idf.get(t, 1.0) for t, n in terms.items()}
-        norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
-        return {t: v / norm for t, v in vector.items()}
-
-    def similarity(self, a: Post, b: Post) -> float:
-        va, vb = self.vectors[id(a)], self.vectors[id(b)]
-        if len(va) > len(vb):
-            va, vb = vb, va
-        return sum(v * vb.get(t, 0.0) for t, v in va.items())
-
-    def key_terms(self, post: Post, n: int = 12) -> list[str]:
-        """The terms that say most about a post: high weight, rare in the blog."""
-        vector = self.vectors[id(post)]
-        return [t for t, _ in sorted(vector.items(), key=lambda kv: kv[1], reverse=True)[:n]]
-
-    def distinctive(self, post: Post, n: int = 25) -> dict[str, float]:
-        """
-        The post's key terms that few posts share (in less than a quarter of them), with their weight.
-
-        A link is placed where these terms are, never on a word every post uses.
-        """
-        common = math.log((1 + self.count) / (1 + 0.25 * self.count)) + 1
-        return {
-            t: self.idf[t] * (1.5 if " " in t else 1.0) for t in self.key_terms(post, n) if self.idf.get(t, 0) > common
-        }
 
 
 # ----------------------------------------------------------------------------------------- places
@@ -273,7 +211,7 @@ def suggest(profile: Profile, post: Post, limit: int) -> Report:
     language = str(profile.get("blog.language", "en")).split("-")[0].lower()
     skip = stopwords(language)
     others = [p for p in published_posts(profile) if p.slug != post.slug]
-    index = Index(others + [post], skip)
+    index = TopicIndex(others + [post], skip)
     series_key = str(profile.get("platform.series_key") or "")
     series = post.front_matter.get(series_key) if series_key else None
     form = link_form(profile, others)
@@ -358,7 +296,7 @@ def render(report: Report) -> str:
     out = [
         f'# Internal links: "{report.title}"',
         "",
-        f"File: `{report.file}` · the blog's posts link with " f"`{report.link_form}`",
+        f"File: `{report.file}` · the blog's posts link with `{report.link_form}`",
         "",
     ]
     out += [

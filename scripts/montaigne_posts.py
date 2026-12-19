@@ -14,19 +14,20 @@ Line numbers are always the line numbers of the post's file, front matter includ
 can say "line ~84" and the author finds it in the editor.
 """
 
+import json
+import math
 import re
 import ssl
 import urllib.error
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
-
 import yaml
-
 from montaigne_profile import Profile
 
 DATE_PREFIX = re.compile(r"^(\d{4})-(\d{2})-(\d{2})-(.+)$")
@@ -707,6 +708,221 @@ def words(text: str) -> list[str]:
     return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", text)
 
 
+# ------------------------------------------------------------------------------------------ dates
+
+
+def last_updated(profile: Profile, post: Post) -> date | None:
+    """
+    When the post was last changed: the front matter field named by platform.modified_key
+    (default last_modified_at; a dotted path such as sitemap.lastmod works), else its date.
+
+    Args:
+        profile: The blog's profile
+        post: The post
+
+    Returns:
+        The date, or None when the post has none
+    """
+    node: object = post.front_matter
+    for key in str(profile.get("platform.modified_key") or "last_modified_at").split("."):
+        node = node.get(key) if isinstance(node, dict) else None
+    if isinstance(node, datetime):
+        return node.date()
+    if isinstance(node, date):
+        return node
+    if isinstance(node, str):
+        try:
+            return date.fromisoformat(node[:10])
+        except ValueError:
+            pass
+    return post.date
+
+
+VERSION_IN_TEXT = re.compile(
+    r"\b(?:[A-Z][\w.+#-]*(?: [A-Z][\w.+#-]*)?\s+v?\d+(?:\.\d+){1,2}|v\d+(?:\.\d+){1,2}|"
+    r"(?:version|versione)\s+v?\d+(?:\.\d+)*)\b(?![.\d])"  # not an IP address
+)
+VERSION_IN_CODE = re.compile(
+    r"(?:\b(?!localhost\b|https?\b)[a-z][\w./-]*:(?!\d{3,}\b)\d+(?:\.\d+)*(?:-[\w.]+)?\b|[\w-]+==\d+(?:\.\d+)*"
+    r"|\b(?:node|python|java|go|ruby|php)\s*\d+(?:\.\d+)*)",
+    re.I,
+)
+RELATIVE_TIME = {
+    "en": re.compile(
+        r"\b(currently|nowadays|these days|at the moment|as of (?:today|now|\d{4})|this year|last year|next year|"
+        r"recently|the latest|the newest|the most recent|upcoming|coming soon|new release|just released|"
+        r"is still in (?:beta|preview))\b",
+        re.I,
+    ),
+    "it": re.compile(
+        r"\b(attualmente|oggi|al momento|di recente|recentemente|quest'anno|l'anno scorso|il prossimo anno|"
+        r"l'ultima versione|la più recente|prossimamente|appena uscit[oa]|ancora in beta)\b",
+        re.I,
+    ),
+}
+
+
+@dataclass
+class Dated:
+    """A passage of a post that may have aged."""
+
+    line: int
+    kind: str  # version, year, relative time
+    text: str  # what was found
+    context: str  # the line, shortened
+
+
+def dated_mentions(post: Post, language: str, today: date | None = None) -> list[Dated]:
+    """
+    The passages of a post that may be out of date: product versions (in the text and in code), years at least two
+    years old and no older than the year before the post (history does not age), and words such as "currently".
+
+    Args:
+        post: The post
+        language: The blog's language, for the time words
+        today: The reference date (default today)
+
+    Returns:
+        The passages, in order
+    """
+    today = today or date.today()
+    written = post.date or today
+    found: list[Dated] = []
+    code_lines = set()
+    for block in _code_blocks(post.body):
+        code_lines.update(range(block.first + 1, block.last))
+    relative = RELATIVE_TIME.get(language, RELATIVE_TIME["en"])
+    for i, line in enumerate(post.body.split("\n")):
+        number = post.file_line(i)
+        context = line.strip()[:160]
+        if i in code_lines:
+            for match in VERSION_IN_CODE.finditer(line):
+                found.append(Dated(number, "version", match.group(0), context))
+            continue
+        text = plain_text(line)
+        for match in VERSION_IN_TEXT.finditer(text):
+            found.append(Dated(number, "version", match.group(0), context))
+        for match in re.finditer(r"\b(?:19|20)\d{2}\b", text):
+            # "in 2023" in a post of 2023 ages; "created in 1991" is history and does not.
+            if written.year - 1 <= int(match.group(0)) <= today.year - 2:
+                found.append(Dated(number, "year", match.group(0), context))
+        for match in relative.finditer(text):
+            found.append(Dated(number, "relative time", match.group(0), context))
+    return found
+
+
+# ----------------------------------------------------------------------------------------- topics
+
+
+class TopicIndex:
+    """
+    TF-IDF vectors of posts, from their title, tags, categories, excerpt, headings and text.
+
+    Used to find the posts closest to a post (internal links) and the pairs of posts on the same topic (overlaps).
+    """
+
+    def __init__(self, posts: list[Post], skip: set[str]) -> None:
+        self.skip = skip
+        self.terms = {id(p): self.document(p) for p in posts}
+        frequency = Counter(t for terms in self.terms.values() for t in set(terms))
+        self.count = len(posts)
+        self.idf = {t: math.log((1 + self.count) / (1 + n)) + 1 for t, n in frequency.items()}
+        self.vectors = {key: self.vector(terms) for key, terms in self.terms.items()}
+
+    def document(self, post: Post) -> Counter:
+        """The weighted terms of a post: what it is about counts more than what it mentions."""
+        heads = [b.text for b in blocks(post) if b.kind == "heading"]
+        body = " ".join(b.text for b in blocks(post) if b.kind != "heading")
+        weighted = [
+            (post.title, 4),
+            (" ".join(post.tags), 3),
+            (" ".join(post.categories), 1),
+            (str(post.front_matter.get("excerpt") or ""), 2),
+            (" ".join(heads), 2),
+            (body, 1),
+        ]
+        terms: Counter = Counter()
+        for text, weight in weighted:
+            for term in self.terms_of(text):
+                terms[term] += weight
+        return terms
+
+    def terms_of(self, text: str) -> list[str]:
+        """Words and two-word phrases of a text, without stopwords."""
+        tokens = tokenize(text, self.skip)
+        return tokens + [f"{a} {b}" for a, b in zip(tokens, tokens[1:])]
+
+    def vector(self, terms: Counter) -> dict[str, float]:
+        vector = {t: (1 + math.log(n)) * self.idf.get(t, 1.0) for t, n in terms.items()}
+        norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
+        return {t: v / norm for t, v in vector.items()}
+
+    def similarity(self, a: Post, b: Post) -> float:
+        va, vb = self.vectors[id(a)], self.vectors[id(b)]
+        if len(va) > len(vb):
+            va, vb = vb, va
+        return sum(v * vb.get(t, 0.0) for t, v in va.items())
+
+    def key_terms(self, post: Post, n: int = 12) -> list[str]:
+        """The terms that say most about a post: high weight, rare in the blog."""
+        vector = self.vectors[id(post)]
+        return [t for t, _ in sorted(vector.items(), key=lambda kv: kv[1], reverse=True)[:n]]
+
+    def distinctive(self, post: Post, n: int = 25) -> dict[str, float]:
+        """
+        The post's key terms that few posts share (in less than a quarter of them), with their weight.
+
+        A link is placed where these terms are, never on a word every post uses.
+        """
+        common = math.log((1 + self.count) / (1 + 0.25 * self.count)) + 1
+        return {
+            t: self.idf[t] * (1.5 if " " in t else 1.0) for t in self.key_terms(post, n) if self.idf.get(t, 0) > common
+        }
+
+
+# ---------------------------------------------------------------------------------- monthly KPIs
+
+
+def kpi_months(profile: Profile) -> list[Path]:
+    """The monthly KPI files the kpi skill stored (kpi.dir, YYYY-MM.json), oldest first."""
+    folder = profile.path_of("kpi.dir", ".montaigne/kpi")
+    return sorted(folder.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9].json")) if folder.is_dir() else []
+
+
+def load_kpi(profile: Profile, month: str | None = None) -> dict | None:
+    """
+    One month of KPIs, as the kpi skill stored it.
+
+    Args:
+        profile: The blog's profile
+        month: YYYY-MM; None for the latest month stored
+
+    Returns:
+        The month's data, or None when it is not stored
+    """
+    files = kpi_months(profile)
+    if month:
+        files = [f for f in files if f.stem == month]
+    if not files:
+        return None
+    return json.loads(files[-1].read_text(encoding="utf-8"))
+
+
+def page_key(url: str) -> str:
+    """
+    A page as Google Analytics and Search Console both name it: its URL path, decoded, without a trailing slash.
+
+    Search Console gives full URLs, Analytics gives paths: both become the same key.
+    """
+    path = urlparse(url).path if "://" in url else url.split("?")[0].split("#")[0]
+    return unquote(path).rstrip("/") or "/"
+
+
+def post_key(profile: Profile, post: Post) -> str:
+    """The page_key of a published post."""
+    return page_key(post_url(profile, post))
+
+
 # -------------------------------------------------------------------------------------- the web
 
 
@@ -796,12 +1012,15 @@ class Fetched:
     @property
     def verdict(self) -> str:
         """
-        ok, redirected, broken, blocked or error.
+        ok, redirected, broken, blocked, unverified or error.
 
-        blocked: 401, 403, 429 and 999 usually mean the site refuses automated clients, not that the page is gone;
-        check those by hand.
+        blocked: 401, 403, 429 and 999 usually mean the site refuses automated clients, not that the page is gone.
+        unverified: a timeout or a certificate this client cannot verify (browsers often can): check those by hand.
+        error: the request failed otherwise (the domain does not exist, the connection is refused).
         """
         if self.status is None:
+            if re.search(r"timed out|CERTIFICATE|SSL|handshake", self.error, re.I):
+                return "unverified"
             return "error"
         if self.status in (401, 403, 429, 999):
             return "blocked"
@@ -854,7 +1073,7 @@ def fetch(url: str, timeout: float = 20, max_bytes: int = 5_000_000, read_body: 
     return result
 
 
-def fetch_all(urls: list[str], read_body: bool = False, workers: int = 8) -> dict[str, Fetched]:
+def fetch_all(urls: list[str], read_body: bool = False, workers: int = 8, timeout: float = 20) -> dict[str, Fetched]:
     """
     Fetch many URLs in parallel, each once.
 
@@ -862,11 +1081,12 @@ def fetch_all(urls: list[str], read_body: bool = False, workers: int = 8) -> dic
         urls: http(s) URLs, duplicates allowed
         read_body: Also read the bodies
         workers: Requests at the same time
+        timeout: Seconds before giving up on one URL
 
     Returns:
         What each URL returned, by URL
     """
     unique = list(dict.fromkeys(urls))
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = pool.map(lambda u: fetch(u, read_body=read_body), unique)
+        results = pool.map(lambda u: fetch(u, timeout=timeout, read_body=read_body), unique)
     return dict(zip(unique, results))

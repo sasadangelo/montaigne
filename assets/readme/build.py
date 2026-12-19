@@ -24,6 +24,7 @@ PORTRAIT = HERE / "src" / "montaigne.webp"
 OUT = HERE.parent.parent / "docs" / "assets"
 # The version the install scene shows, from the plugin manifest.
 VERSION = json.loads((HERE.parent.parent / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+NUMBERS = {14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen"}  # skills, in words
 
 WIDTH, HEIGHT = 1200, 420
 
@@ -486,8 +487,7 @@ def onboarding() -> str:
 
     # The posts, read one by one.
     static.append(
-        f'<rect x="40" y="134" width="340" height="256" rx="12" fill="{CARD}" stroke="{BORDER}" '
-        f'stroke-width="1.5"/>'
+        f'<rect x="40" y="134" width="340" height="256" rx="12" fill="{CARD}" stroke="{BORDER}" stroke-width="1.5"/>'
     )
     static.append(f'<text class="mono" x="58" y="160" font-size="14" font-weight="700" fill="{NAVY}">_posts/</text>')
     posts = [
@@ -789,7 +789,6 @@ def install() -> str:
     scene.append(output("added", 2.3, 136, "✓ Marketplace montaigne added"))
     scene += typed_line(tl, "inst", "claude plugin install montaigne@montaigne", 64, 186, (2.9, 4.3))
     scene.append(output("installed", 4.6, 216, f"✓ Installed montaigne {VERSION}"))
-    scene.append(output("contents", 4.8, 242, "  14 skills · 1 agent · 2 Jekyll plugins", "#a9a08f"))
     scene += typed_line(tl, "first", "/montaigne:onboarding", 64, 300, (7.4, 8.4), keep_cursor=True)
     scene.append(output("next", 8.7, 330, "→ learns your blog and your voice"))
 
@@ -803,16 +802,19 @@ def install() -> str:
         "writer",
         "illustrator",
         "review",
+        "refresh",
         "calendar",
+        "kpi",
         "social",
         "medium-mirror",
         "medium-importer",
         "style",
         "blog",
     ]
+    scene.append(output("contents", 4.8, 242, f"  {len(skills)} skills · 1 agent · 2 Jekyll plugins", "#a9a08f"))
     for i, skill in enumerate(skills):
         x = 680 + (i % 3) * 165
-        y = 80 + (i // 3) * 44
+        y = 76 + (i // 3) * 38
         cls = tl.show(
             f"skill{i}",
             4.9 + i * 0.12,
@@ -821,12 +823,12 @@ def install() -> str:
             lasts=0.25,
         )
         scene.append(
-            f'<g class="pop {cls}"><rect x="{x}" y="{y}" width="150" height="34" rx="17" fill="{CARD}" '
-            f'stroke="{BORDER}" stroke-width="1.5"/><circle cx="{x + 18}" cy="{y + 17}" r="4" fill="{GOLD}"/>'
-            f'<text class="mono" x="{x + 30}" y="{y + 22}" font-size="12.5" fill="{NAVY}">{skill}</text></g>'
+            f'<g class="pop {cls}"><rect x="{x}" y="{y}" width="150" height="30" rx="15" fill="{CARD}" '
+            f'stroke="{BORDER}" stroke-width="1.5"/><circle cx="{x + 18}" cy="{y + 15}" r="4" fill="{GOLD}"/>'
+            f'<text class="mono" x="{x + 30}" y="{y + 20}" font-size="12.5" fill="{NAVY}">{skill}</text></g>'
         )
     for i, (what, kind) in enumerate([("researcher", "agent"), ("medium_edition · social_image", "Jekyll plugins")]):
-        y = 312 + i * 44
+        y = 310 + i * 40
         cls = tl.show(
             f"extra{i}",
             6.8 + i * 0.25,
@@ -834,16 +836,16 @@ def install() -> str:
             shown="opacity:1;transform:translateY(0)",
         )
         scene.append(
-            f'<g class="{cls}"><rect x="680" y="{y}" width="480" height="34" rx="17" fill="{PAPER}" stroke="{GOLD}"/>'
-            f'<text class="sans" x="698" y="{y + 22}" font-size="13" font-weight="700" fill="{GOLD_DARK}">{kind}</text>'
-            f'<text class="mono" x="808" y="{y + 22}" font-size="13" fill="{NAVY}">{what}</text></g>'
+            f'<g class="{cls}"><rect x="680" y="{y}" width="480" height="30" rx="15" fill="{PAPER}" stroke="{GOLD}"/>'
+            f'<text class="sans" x="698" y="{y + 20}" font-size="13" font-weight="700" fill="{GOLD_DARK}">{kind}</text>'
+            f'<text class="mono" x="808" y="{y + 20}" font-size="13" fill="{NAVY}">{what}</text></g>'
         )
 
     label = (
         "Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then "
-        "claude plugin install montaigne@montaigne; the plugin's fourteen skills appear one by one, from onboarding to "
-        "blog, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding, "
-        "which learns your blog and your voice."
+        f"claude plugin install montaigne@montaigne; the plugin's {NUMBERS[len(skills)]} skills appear one by one, "
+        "from onboarding to blog, with the researcher agent and two Jekyll plugins, and the first command is "
+        "/montaigne:onboarding, which learns your blog and your voice."
     )
     body = "".join(static) + f'<g class="{tl.fade_out("scene")}">{"".join(scene)}</g>'
     return svg_document(label, tl.css(), body)

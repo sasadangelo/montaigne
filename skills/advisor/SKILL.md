@@ -1,6 +1,6 @@
 ---
 name: advisor
-description: Use when the user wants strategic advice about the blog — brainstorming on direction, identifying content gaps, prioritising topics, evaluating growth on channels, or doing a periodic editorial review.
+description: Use when the user wants strategic advice about the blog — brainstorming on direction, identifying content gaps, prioritising topics, evaluating growth on channels, doing a periodic editorial review, auditing the whole blog (scores, SEO, broken links, duplicate titles and descriptions, orphan and stale posts), or finding published posts that overlap and compete in search.
 ---
 
 # Advisor — strategy for the blog
@@ -14,6 +14,8 @@ Activate this skill when the user asks questions like:
 - "Is it worth investing more in this category?"
 - "Give me a strategic review of my blog"
 - "What are my content gaps?"
+- "Audit the whole blog / Which posts need work? / Are there broken links?"
+- "Do some of my posts compete with each other?"
 
 ---
 
@@ -31,6 +33,10 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/profile.md`, then read before any analy
    uv run ${CLAUDE_PLUGIN_ROOT}/skills/calendar/scripts/roadmap.py show
    uv run ${CLAUDE_PLUGIN_ROOT}/skills/calendar/scripts/roadmap.py gaps
    ```
+
+5. The monthly KPIs, if the kpi skill has stored any (`kpi.dir`, default `.montaigne/kpi`): the
+   latest `YYYY-MM.md` report. Visits, search clicks, decaying posts and opportunities are facts
+   to ground the advice in; without them, say that the advice rests on the corpus alone.
 
 From this, extract:
 - Total published posts by category
@@ -66,6 +72,14 @@ channel is done in the profile (`/montaigne:onboarding`).
 ### Mode E: Series planning
 *"I need to finish a series / I want to start a new series"*
 → Review incomplete series, assess effort vs value, suggest next steps.
+
+### Mode F: Blog audit
+*"Audit the blog / Which posts need work? / Are there broken links?"*
+→ Run the audit (Step 6).
+
+### Mode G: Overlapping posts
+*"Do my posts compete with each other? / Should I merge some posts?"*
+→ Run the overlap check (Step 7).
 
 ---
 
@@ -161,6 +175,75 @@ Present as a table:
 | # | Topic idea | Series? | Effort | Impact | Why now |
 |---|---|---|---|---|---|
 ```
+
+---
+
+## Step 6 — Blog audit (Mode F)
+
+The review's measured checks run on every published post, and the built site is crawled once.
+Build the site first, for production, so the pages carry the public URLs (see `PLATFORM.md`,
+"Building the site for the checks"):
+
+```shell
+JEKYLL_ENV=production bundle exec jekyll build --drafts
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/advisor/scripts/audit.py
+```
+
+Options: `--offline` skips the external links (minutes saved on a large blog), `--site <dir>` for
+another build folder, `--stale-months N` (default 24), `--json`, `--out <file>` to keep the
+report. Without a build the on-page checks, the crawl and the duplicates are skipped.
+
+The report has:
+
+- **Site-wide issues**: a finding on at least half the posts (and five of them) comes from the
+  theme or the configuration: one fix in a layout or in `_config.yml` clears it everywhere.
+- **Broken links** across the whole site (posts, pages, menus, footer): internal targets missing
+  from the build, external ones that answer 404/410 or whose domain does not exist. Links the
+  site refuses to automated clients (403, 429, 999), timeouts and certificate errors are not
+  called broken: they are listed in the JSON to open by hand.
+- **Duplicate titles and meta descriptions** among indexable pages (paginated lists excluded).
+- **Posts**, worst first: critical findings, then the rubric points the measured checks take
+  away, with the main issues of each.
+- **Orphan posts**: no other post or page links to them in its text.
+- **Stale posts**: not updated for N months, with the passages most likely to have aged
+  (versions, years, "currently") first.
+- **Decaying posts**, from the latest month of KPIs.
+
+Turn it into a plan, not a dump. Group the work: first the site-wide fixes (one change, every
+post), then the broken links, then the duplicates, then the posts to refresh (decaying first,
+then stale with the most aged passages; each with `/montaigne:refresh <slug>`), then the
+orphans (links from related posts: `internal_links.py <orphan>`, part 2). Say how many posts
+each step touches. Fix nothing without the author's go-ahead; when they agree, change the files
+and show what changed.
+
+## Step 7 — Overlapping posts (Mode G)
+
+The idea skill checks a new idea against the roadmap; this checks the published posts against
+each other:
+
+```shell
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/advisor/scripts/overlap.py
+```
+
+Options: `--min 0.12` (lowest topic similarity), `--limit 15` (pairs per action), `--json`.
+
+A pair is two posts close in topic, each among the other's closest posts. With stored KPIs, the
+Search Console queries both pages appear for are the evidence that they compete
+(cannibalization); without them the pairs come from the text alone: say so. For each pair the
+script proposes:
+
+- **Merge**: they say the same thing. Keep the stronger (more clicks, else longer, else newer),
+  fold into it what only the other says, and redirect the other's URL to it
+  (`redirect_from` in the kept post with jekyll-redirect-from; see `PLATFORM.md`). Remove the
+  merged post from the roadmap's published list only with the author's consent.
+- **Set apart**: they share a topic but can serve different searches. Give each its own angle
+  and main keyword in the title and the excerpt (the terms only one of them uses are listed),
+  and say in each, with a link, what the other covers. Parts of a series are never merged.
+- **Link**: they complement each other; add the missing links (`internal_links.py`).
+
+Read both posts of every merge and set-apart pair before you agree with the script: similar
+words can hide different intents (a tutorial and a comparison). Present the pairs as a table
+(pair, action, evidence, what to change) and apply a change only when the author approves it.
 
 ---
 

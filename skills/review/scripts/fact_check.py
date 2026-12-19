@@ -169,7 +169,7 @@ def source_text(result: Fetched) -> tuple[str, str]:
     Returns:
         The text, and its status: ok, or why there is none (broken, blocked, error, unreadable)
     """
-    if result.verdict in ("broken", "blocked", "error"):
+    if result.verdict in ("broken", "blocked", "unverified", "error"):
         return "", result.verdict
     if "pdf" in result.content_type.lower() or result.url.lower().endswith(".pdf"):
         if not result.data:
@@ -199,7 +199,8 @@ def figure_variants(figure: str) -> list[str]:
     variants = {core, bare}
     if len(bare) > 3 and bare.isdigit():
         grouped = f"{int(bare):,}"
-        variants |= {grouped, grouped.replace(",", "."), grouped.replace(",", " "), grouped.replace(",", " ")}
+        variants |= {grouped, grouped.replace(",", "."), grouped.replace(",", " ")}
+        variants |= {grouped.replace(",", "\u00a0"), grouped.replace(",", "\u202f")}  # no-break and thin spaces
     if "," in core and not re.search(r",\d{3}\b", core):
         variants.add(core.replace(",", "."))  # 3,5 → 3.5
     if "." in core and not re.search(r"\.\d{3}\b", core):
@@ -398,9 +399,9 @@ def render(report: Report) -> str:
         out += [f"| {u} | {s['status']} | {s['http']} |" for u, s in problems.items()]
         out += [
             "",
-            "broken: the link is dead, replace it. blocked: the site refuses automated clients. unreadable: "
-            "the page is built by JavaScript or is not text. Check blocked and unreadable sources with a browser "
-            "fetch.",
+            "broken, error: the link is dead, replace it. blocked: the site refuses automated clients. "
+            "unverified: a timeout or a certificate this client cannot verify. unreadable: the page is built by "
+            "JavaScript or is not text. Check blocked, unverified and unreadable sources with a browser fetch.",
         ]
     return "\n".join(out)
 

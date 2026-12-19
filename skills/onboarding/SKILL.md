@@ -123,6 +123,10 @@ Create the `.montaigne/` folder.
    keep its comments, and fill in every value from Steps 3–4. Set `platform.image_attributes`
    to the Kramdown attributes the posts put after the hero image (empty if none),
    `platform.permalink` to the `permalink:` of `_config.yml`, and `illustrations.hero`.
+   Set `platform.modified_key` to the front matter field the posts use for the date of their
+   last update (`last_modified_at`, or a nested one such as `sitemap.lastmod`; look at the
+   posts and at the layouts' `dateModified`); keep the default when none is used. Leave the
+   `kpi` section empty: `/montaigne:kpi` connects Google Analytics and Search Console later.
    Store the closing block in `style.closing_block` as a YAML literal block (`|`), exactly as
    the posts have it.
 2. **`.montaigne/style.md`:** start from `${CLAUDE_PLUGIN_ROOT}/templates/style.md` and replace
@@ -145,7 +149,8 @@ Create the `.montaigne/` folder.
      date, every channel `false`). Show how many entries it will have and ask first;
    - it does not exist and the blog has no posts: create it as an empty list with a comment
      that points to `${CLAUDE_PLUGIN_ROOT}/references/roadmap.md`.
-5. **`.gitignore`:** add the research folder (`research.dir`, by default `.montaigne/research/`).
+5. **`.gitignore`:** add the research folder (`research.dir`, by default `.montaigne/research/`)
+   and the monthly KPIs (`kpi.dir`, by default `.montaigne/kpi/`).
 
 ## Step 6 — Jekyll plugins (optional)
 
@@ -181,7 +186,9 @@ Tell the user:
   again);
 - the pipeline for a new post:
   `idea → planner → research → writer → illustrator → review → publish → medium-mirror → social`
-  (`/montaigne:blog` lists the commands).
+  (`/montaigne:blog` lists the commands);
+- to look after the published posts: `/montaigne:advisor` audits the blog, `/montaigne:refresh`
+  updates an old post, `/montaigne:kpi` reads Google Analytics and Search Console every month.
 
 ## Rules
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+- **Blog audit.** `advisor/scripts/audit.py` checks the whole blog: the measured score and the
+  on-page SEO check of every post, worst first; broken links across the built site (posts, pages,
+  menus, footer), with the links a site refuses to automated clients listed apart to check by
+  hand; duplicate titles and meta descriptions; orphan posts; stale posts with their aged
+  passages; decaying posts from the KPIs. A finding on most posts is reported once, as a fix in
+  the theme or the configuration.
+- **Overlapping posts.** `advisor/scripts/overlap.py` finds pairs of published posts that cover
+  the same topic and proposes to merge them, set them apart or link them, with the Search Console
+  queries both appear for when the KPIs are stored. Parts of a series are never merged.
+- **Refresh.** New skill `/montaigne:refresh <slug>`: finds what aged in a published post
+  (versions, years, "currently", broken and redirected links, new related posts, queries the
+  title and excerpt miss), researches the current facts, proposes each change with its source,
+  and applies the approved ones in the author's voice. The modified date moves only for real
+  changes; its front matter field is the new `platform.modified_key`.
+- **Monthly KPIs.** New skill `/montaigne:kpi`: reads Google Analytics 4 and Search Console with
+  read-only access (an OAuth desktop client or a service account, kept outside the repository)
+  and writes `<kpi.dir>/YYYY-MM.json` and a report: totals against the previous month and last
+  year, traffic sources by channel, per post views, reading time, scrolls to the end, search
+  clicks, impressions, CTR, position and the sessions of the channels it was promoted on, decaying
+  posts, and opportunities (low-CTR queries, pages ranking 8 to 20).
+- The shared module reads the stored KPIs and the modified date, and finds aged passages; years
+  from before a post was written are history, not aged.
+- The on-page SEO check finds the page in the sitemap of a development build, and `refresh`,
+  `kpi` and the audit have their place in `/montaigne:blog`, the onboarding and the guides.
+
 ## 0.1.2 — 2026-12-18
 
 - **Measured quality score.** `review/scripts/score.py` runs the scoring rubric's automated

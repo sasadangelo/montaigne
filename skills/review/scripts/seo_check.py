@@ -310,13 +310,13 @@ def check_head(page: Page, post: Post, report: Report, expected: str) -> None:
             report.add("important", "meta description", f"{len(descriptions)} meta descriptions: keep one")
         if len(description) > 160:
             report.add(
-                "important", "meta description", f"{len(description)} characters: search results cut it " "after ~160"
+                "important", "meta description", f"{len(description)} characters: search results cut it after ~160"
             )
         elif len(description) < 50:
             report.add(
                 "important",
                 "meta description",
-                f"only {len(description)} characters: too short to " "describe the post",
+                f"only {len(description)} characters: too short to describe the post",
             )
         elif len(description) < 70:
             report.add("minor", "meta description", f"{len(description)} characters: aim for 70–160")
@@ -326,7 +326,7 @@ def check_head(page: Page, post: Post, report: Report, expected: str) -> None:
             report.add(
                 "minor",
                 "meta description",
-                f"differs from the front matter's {source}: the theme takes it " "from somewhere else",
+                f"differs from the front matter's {source}: the theme takes it from somewhere else",
             )
 
     canonicals = page.links("canonical")
@@ -461,9 +461,9 @@ def check_links(page: Page, region: Node, report: Report, offline: bool) -> None
                 broken_internal += 1
                 report.add("critical", "broken internal link", f"'{text}' → {href}: {result.status or result.error}")
 
-    counts = {"ok": 0, "redirected": 0, "blocked": 0, "broken": 0, "error": 0}
+    counts = {"ok": 0, "redirected": 0, "blocked": 0, "unverified": 0, "broken": 0, "error": 0}
     if not offline and external:
-        results = fetch_all(list(external))
+        results = fetch_all(list(external), timeout=10)
         for url, result in results.items():
             counts[result.verdict] += 1
             text = external[url]
@@ -475,8 +475,10 @@ def check_links(page: Page, region: Node, report: Report, offline: bool) -> None
                 report.add(
                     "minor",
                     "external link to check",
-                    f"'{text}' → {url}: HTTP {result.status} " "(the site refuses automated clients; open it by hand)",
+                    f"'{text}' → {url}: HTTP {result.status} (the site refuses automated clients; open it by hand)",
                 )
+            elif result.verdict == "unverified":
+                report.add("minor", "external link to check", f"'{text}' → {url}: {result.error} (open it by hand)")
             elif result.verdict == "redirected":
                 report.add("minor", "redirected link", f"'{text}' → {url} now redirects to {result.final_url}")
     report.checks["links"] = {
@@ -610,7 +612,7 @@ def check_structured_data(page: Page, report: Report) -> None:
         report.add(
             "important",
             "JSON-LD",
-            f"{len(postings)} BlogPosting/Article blocks: keep one (the theme and " "jekyll-seo-tag both write one?)",
+            f"{len(postings)} BlogPosting/Article blocks: keep one (the theme and jekyll-seo-tag both write one?)",
         )
     has_person = has_org = False
     for posting in postings[:1]:
@@ -705,7 +707,12 @@ def check_crawling(page: Page, report: Report, path: str) -> None:
     if not locations:
         report.add("minor", "sitemap", "no sitemap in the built site (jekyll-sitemap writes one)")
         return
-    listed = any(_strip(urlparse(loc).path) == _strip(site_base_path(page.profile) + path) for loc in locations)
+    wanted = {_strip(site_base_path(page.profile) + path)}
+    if page.dev_build:  # `jekyll serve` writes the sitemap without the baseurl
+        wanted.add(_strip(path))
+    listed = any(
+        _strip(unquote(urlparse(loc).path)) in wanted or _strip(urlparse(loc).path) in wanted for loc in locations
+    )
     report.checks["in_sitemap"] = listed
     if listed:
         report.ok("listed in the sitemap")
@@ -838,8 +845,7 @@ def render(report: Report) -> str:
     out = [
         f"# On-page SEO: {report.expected_url}",
         "",
-        f"Page: `{report.page}` · article found as "
-        f"{report.checks.get('article')} · {report.checks.get('words')} words",
+        f"Page: `{report.page}` · article found as {report.checks.get('article')} · {report.checks.get('words')} words",
         "",
     ]
     out += [f"## Findings ({len(report.findings)})", ""]

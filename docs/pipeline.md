@@ -163,19 +163,31 @@ turns links to articles already on the blog into internal links, appends the clo
 adds the draft to the roadmap with `distributed.medium: true`. The illustrator can then replace
 downloaded raster diagrams with SVG ones.
 
+## After publishing
+
+```
+kpi (monthly) → advisor audit / overlaps → refresh
+```
+
+The kpi skill stores each month's figures; the advisor's audit reads them with the checks of
+every post and names the stale and decaying ones; the refresh skill updates one post at a time.
+See the [user guide](guide.md#9-looking-after-published-posts).
+
 ## What each skill reads and writes
 
 | Skill | Reads | Writes |
 | --- | --- | --- |
 | `onboarding` | `_config.yml`, posts, existing roadmap | `.montaigne/profile.yml`, `style.md`, `style-reference.md`, roadmap (if missing), `.gitignore` |
-| `advisor` | profile, roadmap, editorial plan | — (a report) |
+| `advisor` | profile, roadmap, editorial plan, the published posts, the built site (`_site/`), the stored KPIs | — (a report; fixes on request) |
 | `idea` | profile, roadmap, editorial plan | roadmap (new entry) |
 | `planner` | roadmap, editorial plan, style guide, series index | roadmap (`planned`) |
 | `research` | the plan, `seed.md`, an earlier `notes.md` | `<research.dir>/<slug>/` (`seed.md`, `articles/`, `notes.md`) |
 | `writer` | plan, research bundle, style guide, adjacent posts, published posts | `<drafts_dir>/<slug>.md`, roadmap (`draft`) |
 | `illustrator` | the draft, existing illustrations | `<images_dir>/<slug>-*.svg`, the draft |
 | `review` | the draft, style guide, platform guide, cited sources, the built site (`_site/`) | the draft, `<research.dir>/<slug>/sources/`; on publish: `<posts_dir>/…`, older posts (links), series index, roadmap (`published`) |
+| `refresh` | a published post, its cited sources, the published posts, the stored KPIs | the post (and its modified date for real changes), older posts (links) on request |
 | `calendar` | roadmap, profile | roadmap |
+| `kpi` | profile, GA4 Data API, Search Console API, roadmap (`distributed`) | `<kpi.dir>/YYYY-MM.json` and `YYYY-MM.md` |
 | `medium-mirror` | the post, the live Medium edition page | front matter (`medium: true`), roadmap (`distributed.medium`) |
 | `medium-importer` | Medium HTML, profile, roadmap | `<drafts_dir>/<slug>.md`, `<images_dir>/…`, roadmap |
 | `social` | the post, roadmap | roadmap (`distributed.<channel>`) |

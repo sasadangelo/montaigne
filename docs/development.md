@@ -184,14 +184,18 @@ post = find_post(profile, "my-slug")      # a draft or a published post, by slug
 blocks(post)                              # paragraphs, list items, headings… as plain text, with file lines
 post_links(post)                          # links and images, outside code, with file lines
 link_target(url, profile, posts)          # internal (with its path and post), external, anchor…
-fetch_all(urls)                           # parallel GETs; .verdict: ok, redirected, broken, blocked, error
+fetch_all(urls)                           # parallel GETs; .verdict: ok, redirected, broken, blocked, unverified, error
+TopicIndex(posts, stopwords(language))    # TF-IDF closeness of posts: internal links, overlaps
+dated_mentions(post, language)            # versions, years and "currently": passages that may have aged
+last_updated(profile, post)               # the platform.modified_key date, else the post's date
+load_kpi(profile)                         # the latest month the kpi skill stored; post_key() matches its pages
 ```
 
 It knows code blocks (fenced, and Liquid `highlight` blocks), the Jekyll link forms (the
 `site.baseurl` variable, `post_url` tags, the `relative_url` filter), the permalink of a post, and
 `published: false`.
 
-The review's and the writer's scripts:
+The scripts that check posts and the blog:
 
 | Script | Reads | Reports |
 | --- | --- | --- |
@@ -199,6 +203,10 @@ The review's and the writer's scripts:
 | `skills/review/scripts/seo_check.py` | the built page (`_site/`) or the live URL | on-page SEO, broken links, social tags, JSON-LD |
 | `skills/review/scripts/fact_check.py` | the post and the sources it cites | claims, evidence passages, suggested verdicts |
 | `skills/writer/scripts/internal_links.py` | the post and the published posts | links to add, both ways |
+| `skills/advisor/scripts/audit.py` | every published post and the built site | the checks above for every post, broken links, duplicates, orphan, stale and decaying posts |
+| `skills/advisor/scripts/overlap.py` | the published posts, the stored KPIs | pairs that overlap: merge, set apart or link |
+| `skills/refresh/scripts/refresh.py` | a published post, the stored KPIs | aged passages, broken links, new internal links, queries, excerpt |
+| `skills/kpi/scripts/kpi.py` | the GA4 Data API, the Search Console API | `<kpi.dir>/YYYY-MM.json` and a monthly report |
 
 They print Markdown for the skill to read, or JSON with `--json`.
 

@@ -43,6 +43,7 @@
     <li><strong>Ideas with a verdict.</strong> Each idea is scored, checked against the posts you already have, and approved, transformed or rejected before you spend a minute on it.</li>
     <li><strong>Research that starts from you.</strong> Your angle, links and notes come first; then reference articles, sourced data and what competing posts leave out.</li>
     <li><strong>A review that measures.</strong> Scripts measure readability, links and lengths; every cited claim is checked against its source; the built page gets an on-page SEO check (title, description, canonical, one H1, broken links, social tags, structured data). Then a prioritised fix list with line numbers and a score out of 100.</li>
+    <li><strong>A blog that does not age.</strong> A monthly report from Google Analytics and Search Console, an audit of every post (broken links, duplicates, orphan, stale and overlapping posts), and a refresh that updates an old post's facts and links in your voice.</li>
     <li><strong>An editorial calendar that knows the state of every post</strong>, from idea to published, and on which channels each one is still missing.</li>
     <li><strong>Promotion ready for a click.</strong> One post per channel, written for that channel, opened in your browser with your own accounts. Nothing is published behind your back.</li>
   </ul>
@@ -60,7 +61,7 @@
   <img class="demo" src="assets/demo-calendar.gif" width="900" height="569" loading="lazy" alt="Montaigne /montaigne:calendar demo: the blog's roadmap shown by status, with the series and the planned posts">
 
   <h2 id="install">Install</h2>
-  <img class="scene" src="assets/install.svg" width="1200" height="420" loading="lazy" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's fourteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
+  <img class="scene" src="assets/install.svg" width="1200" height="420" loading="lazy" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's sixteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
   <p>You need <a href="https://claude.com/claude-code">Claude Code</a>, a <strong>Jekyll</strong> blog in a Git repository (other platforms are planned), and <a href="https://docs.astral.sh/uv/"><code>uv</code></a> to run the helper scripts: it installs their Python dependencies by itself.</p>
   <pre>claude plugin marketplace add sasadangelo/montaigne
 claude plugin install montaigne@montaigne</pre>
@@ -78,7 +79,7 @@ claude plugin install montaigne@montaigne</pre>
   </ul>
 
   <h2 id="commands">Commands</h2>
-  <p>Fourteen commands in four groups. Open one to see what is inside; <code>/montaigne:blog</code> lists them all, and the skills also start on their own when a request matches them (“evaluate this idea”, “what is not distributed yet?”).</p>
+  <p>Sixteen commands in five groups. Open one to see what is inside; <code>/montaigne:blog</code> lists them all, and the skills also start on their own when a request matches them (“evaluate this idea”, “what is not distributed yet?”).</p>
 
   <details>
     <summary><strong>Set up</strong> (3 commands)</summary>
@@ -91,7 +92,7 @@ claude plugin install montaigne@montaigne</pre>
   <details>
     <summary><strong>Plan</strong> (4 commands)</summary>
     <ul>
-      <li><code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy</li>
+      <li><code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy; the blog audit (every post scored and checked, broken links, duplicates, orphan, stale and overlapping posts)</li>
       <li><code>/montaigne:idea &lt;topic&gt;</code>: Evaluate an idea: approve, transform or reject, with a duplicate check</li>
       <li><code>/montaigne:planner &lt;topic&gt;</code>: Plan an approved idea: outline, front matter, series placement</li>
       <li><code>/montaigne:calendar</code>: The editorial calendar and what has been shared on each channel</li>
@@ -112,6 +113,13 @@ claude plugin install montaigne@montaigne</pre>
       <li><code>/montaigne:social &lt;slug&gt;</code>: One post per enabled channel, opened ready to publish</li>
       <li><code>/montaigne:medium-mirror &lt;slug&gt;</code>: Mirror a published post on Medium</li>
       <li><code>/montaigne:medium-importer</code>: Import an article you published on Medium</li>
+    </ul>
+  </details>
+  <details>
+    <summary><strong>Grow</strong> (2 commands)</summary>
+    <ul>
+      <li><code>/montaigne:kpi</code>: Monthly KPIs from Google Analytics and Search Console: visits, sources, search, decaying posts, opportunities</li>
+      <li><code>/montaigne:refresh &lt;slug&gt;</code>: Update a published post: aged facts and versions, links, internal links, excerpt</li>
     </ul>
   </details>
 
@@ -193,7 +201,7 @@ Origin: written for the blog
   </details>
   <details>
     <summary><strong>What is coming next?</strong></summary>
-    <p>A blog-wide audit (the score of every post, orphan posts, broken links, duplicate titles and descriptions), overlapping posts, refreshing old posts, and monthly KPIs from Google Analytics and Search Console. See the <a href="roadmap.html">roadmap</a>.</p>
+    <p>Tests and continuous integration for the scripts. See the <a href="roadmap.html">roadmap</a>.</p>
   </details>
 
   <h2 id="documentation">Documentation</h2>

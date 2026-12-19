@@ -44,6 +44,9 @@ What you get:
   is checked against its source; the built page gets an on-page SEO check (title, description,
   canonical, one H1, broken links, social tags, structured data). Then a prioritised fix list
   with line numbers and a score out of 100.
+- **A blog that does not age.** A monthly report from Google Analytics and Search Console, an
+  audit of every post (broken links, duplicates, orphan, stale and overlapping posts), and a
+  refresh that updates an old post's facts and links in your voice.
 - **An editorial calendar that knows the state of every post**, from idea to published, and on
   which channels each one is still missing.
 - **Promotion ready for a click.** One post per channel, written for that channel, opened in your
@@ -69,7 +72,7 @@ Look at the editorial calendar: the posts by status, the series, and what comes 
 
 ## Install
 
-<img src="docs/assets/install.svg" width="100%" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's fourteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
+<img src="docs/assets/install.svg" width="100%" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's sixteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
 
 You need [Claude Code](https://claude.com/claude-code), a **Jekyll** blog in a Git repository
 (other platforms are planned), and [`uv`](https://docs.astral.sh/uv/) to run the helper scripts:
@@ -105,7 +108,7 @@ and follow the pipeline: `idea → planner → research → writer → illustrat
 
 ## Commands
 
-Fourteen commands in four groups. Open one to see what is inside; `/montaigne:blog` lists them
+Sixteen commands in five groups. Open one to see what is inside; `/montaigne:blog` lists them
 all, and the skills also start on their own when a request matches them ("evaluate this idea",
 "what is not distributed yet?").
 
@@ -123,7 +126,7 @@ all, and the skills also start on their own when a request matches them ("evalua
 <summary><b>Plan</b> (4 commands)</summary>
 <br>
 
-- <code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy
+- <code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy; the blog audit (every post scored and checked, broken links, duplicates, orphan, stale and overlapping posts)
 - <code>/montaigne:idea &lt;topic&gt;</code>: Evaluate an idea: approve, transform or reject, with a duplicate check
 - <code>/montaigne:planner &lt;topic&gt;</code>: Plan an approved idea: outline, front matter, series placement
 - <code>/montaigne:calendar</code>: The editorial calendar and what has been shared on each channel
@@ -148,6 +151,15 @@ all, and the skills also start on their own when a request matches them ("evalua
 - <code>/montaigne:social &lt;slug&gt;</code>: One post per enabled channel, opened ready to publish
 - <code>/montaigne:medium-mirror &lt;slug&gt;</code>: Mirror a published post on Medium
 - <code>/montaigne:medium-importer</code>: Import an article you published on Medium
+
+</details>
+
+<details>
+<summary><b>Grow</b> (2 commands)</summary>
+<br>
+
+- <code>/montaigne:kpi</code>: Monthly KPIs from Google Analytics and Search Console: visits, sources, search, decaying posts, opportunities
+- <code>/montaigne:refresh &lt;slug&gt;</code>: Update a published post: aged facts and versions, links, internal links, excerpt
 
 </details>
 
@@ -283,9 +295,7 @@ own accounts.
 <summary><b>What is coming next?</b></summary>
 <br>
 
-A blog-wide audit (the score of every post, orphan posts, broken links, duplicate titles and
-descriptions), overlapping posts, refreshing old posts, and monthly KPIs from Google Analytics
-and Search Console. See the [roadmap](docs/roadmap.md).
+Tests and continuous integration for the scripts. See the [roadmap](docs/roadmap.md).
 
 </details>
 

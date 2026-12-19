@@ -33,6 +33,7 @@ platform:
   roadmap: _data/roadmap.yml            # the editorial calendar (created if missing)
   series_key: post_series_id            # front matter key that groups posts in a series; "" if none
   series_index: ""                      # optional file that lists the series, e.g. _data/post_sidebar.yml
+  modified_key: last_modified_at        # front matter field of the last real change; dotted for a nested one, e.g. sitemap.lastmod
 
 categories:                             # the only values allowed in a post's categories
   - "Category One"
@@ -56,6 +57,14 @@ illustrations:
 
 research:
   dir: .montaigne/research              # research bundles (add it to .gitignore)
+
+# Monthly KPIs from Google Analytics 4 and Search Console (/montaigne:kpi).
+# The credentials stay outside the repository.
+kpi:
+  ga4_property: ""                      # GA4 property ID, numbers only; "" if none
+  search_console: ""                    # e.g. sc-domain:example.com or https://example.com/; "" if none
+  credentials: ~/.config/montaigne/google/credentials.json   # OAuth desktop client or service account key
+  dir: .montaigne/kpi                   # the monthly figures (add it to .gitignore)
 
 # Distribution channels. Only channels with enabled: true are offered by the
 # social skill and counted as missing by the calendar. The roadmap keeps a

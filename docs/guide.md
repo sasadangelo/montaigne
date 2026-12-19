@@ -11,8 +11,9 @@ Montaigne keeps in your repository, the pipeline of a post, and the distribution
 - [6. Writing a post, step by step](#6-writing-a-post-step-by-step)
 - [7. Promoting a post](#7-promoting-a-post)
 - [8. Medium](#8-medium)
-- [9. Good practices](#9-good-practices)
-- [10. Troubleshooting](#10-troubleshooting)
+- [9. Looking after published posts](#9-looking-after-published-posts)
+- [10. Good practices](#10-good-practices)
+- [11. Troubleshooting](#11-troubleshooting)
 
 ## 1. How Montaigne is organised
 
@@ -28,13 +29,14 @@ your-blog/
 │   ├── profile.yml           # settings: blog, author, folders, categories, channels
 │   ├── style.md              # your style guide
 │   ├── style-reference.md    # optional: annotated excerpts from your posts
-│   └── research/             # research bundles (not committed)
+│   ├── research/             # research bundles (not committed)
+│   └── kpi/                  # monthly KPIs from Google (not committed)
 ├── _data/roadmap.yml         # the editorial calendar
 ├── _posts/  _drafts/  assets/img/
 └── _plugins/                 # optional Jekyll plugins installed by the onboarding
 ```
 
-Commit `.montaigne/` (except `research/`) and the roadmap: they are part of the blog, and every
+Commit `.montaigne/` (except `research/` and `kpi/`) and the roadmap: they are part of the blog, and every
 collaborator, or every machine you write on, gets the same settings.
 
 ## 2. Setup
@@ -203,9 +205,48 @@ Both Jekyll plugins need the blog to be built by its own workflow (GitHub Action
 local build): the classic GitHub Pages build does not run custom plugins. The platform guide,
 [`platforms/jekyll/PLATFORM.md`](https://github.com/sasadangelo/montaigne/blob/main/platforms/jekyll/PLATFORM.md), has the workflow steps.
 
-## 9. Good practices
+## 9. Looking after published posts
 
-- **Commit `.montaigne/` and the roadmap**; ignore `.montaigne/research/`.
+A post keeps working after it is published only if someone looks after it. Four tools, best used
+once a month:
+
+1. **`/montaigne:kpi`** reads Google Analytics 4 and Search Console for the last complete month
+   and writes a report in `.montaigne/kpi/`: visits, reading time and scrolls to the end per
+   post, traffic sources (with the channels each post was promoted on), search clicks,
+   impressions, CTR and position per post and per query, the posts losing clicks against the
+   previous month and the same month last year, and the opportunities: queries with many
+   impressions and few clicks, pages ranking 8 to 20. Each month is kept, so the next report
+   compares with it.
+
+   The first time, the skill walks you through Google Cloud: enable the two APIs, create an OAuth
+   client for a desktop app (or a service account), save its JSON in
+   `~/.config/montaigne/google/`, outside your repository, and sign in once with
+   `kpi.py auth` in your terminal. Access is read-only. Then set `kpi.ga4_property` and
+   `kpi.search_console` in the profile (`kpi.py check` lists the ones you can read).
+
+2. **`/montaigne:advisor`, "audit the blog"**: after a production build
+   (`JEKYLL_ENV=production bundle exec jekyll build --drafts`), the review's measured checks and
+   on-page SEO check run on every post, and the whole built site is crawled: broken links (menus
+   and footer included), duplicate titles and descriptions, orphan posts nothing links to, stale
+   posts with the passages most likely to have aged, and the decaying posts of the KPIs. Problems
+   on most posts are reported once, as a fix in the theme or `_config.yml`.
+
+3. **`/montaigne:advisor`, "which posts overlap?"**: pairs of posts on the same topic that may
+   compete in search, each with a proposal: merge them (with a redirect), set them apart (each
+   its own keyword), or link them. With KPIs stored, the queries both pages appear for are the
+   evidence.
+
+4. **`/montaigne:refresh <slug>`** updates one post: versions and facts that aged (with a source
+   for each new one), broken and redirected links, links to posts written since, an excerpt that
+   answers the queries the page appears for. Nothing changes without your approval, the post
+   keeps your voice, and the modified date (`platform.modified_key`, default
+   `last_modified_at`) moves only when what the reader learns changed, not for a fixed link.
+
+## 10. Good practices
+
+- **Commit `.montaigne/` and the roadmap**; ignore `.montaigne/research/` and `.montaigne/kpi/`.
+- **Read the KPIs once a month** and refresh the posts that lose clicks first: an updated post
+  usually wins back more than a new one earns in its first months.
 - **Keep the style guide alive**: when the review flags something you actually like, change the
   guide, not the post.
 - **One post at a time through the pipeline**: the skills use the roadmap entry to know where a
@@ -215,7 +256,7 @@ local build): the classic GitHub Pages build does not run custom plugins. The pl
 - **Review before publishing**, even your own drafts: it catches broken links, missing alt text,
   titles and descriptions too long for search results, and front matter mistakes.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
@@ -228,4 +269,7 @@ local build): the classic GitHub Pages build does not run custom plugins. The pl
 | The SEO check says the URLs point to localhost | The site was built by `jekyll serve`: build it with `JEKYLL_ENV=production bundle exec jekyll build --drafts` |
 | The SEO check finds two BlogPosting blocks on every post | The theme and `jekyll-seo-tag` both write JSON-LD: remove one from the layout |
 | The fact check cannot read a source | The site refuses automated clients or builds the page with JavaScript: the review fetches it another way, or check it yourself |
+| `kpi.py` refuses the credentials file | It is inside the blog's repository: move it to `~/.config/montaigne/google/` and set `kpi.credentials` |
+| `kpi.py` answers 403 | Enable the API it names in the Google Cloud project, or give the account read access to the GA4 property and the Search Console site |
+| The audit takes minutes | It checks every external link: `--offline` skips them |
 | The Medium edition page is 404 | `medium: true` missing in the post, or the plugin not deployed |

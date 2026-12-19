@@ -45,18 +45,24 @@ and moves to the [changelog](https://github.com/sasadangelo/montaigne/blob/main/
 
 ### Phase 3: SEO for the whole blog
 
-- **A1. Blog audit.** In `advisor`: the S1 score and the S2 check of every post, broken links
-  across the whole blog (internal and external, menus and footer included), duplicate titles and
-  meta descriptions, orphan posts (no internal link points to them), stale posts.
-- **A2. Overlapping posts.** Find pairs of published posts on the same topic that compete in
-  search, and propose what to do: merge them, set them apart, or link them. Extends the duplicate
-  check `idea` already runs on new ideas.
-- **A3. Refresh an old post.** A skill that updates a published post: outdated facts and
-  versions, broken links, new internal links, a better excerpt; it keeps the author's voice and
-  updates `last_modified_at` only for real changes.
-- **K1. Monthly KPIs from Google Analytics and Search Console.** A `kpi` skill that connects to
-  the GA4 Data API and the Search Console API and writes a monthly report: visits and reading
-  per post, traffic sources (including the channels the post was promoted on), clicks,
+- ✅ **A1. Blog audit.** In `advisor`: `advisor/scripts/audit.py` runs the S1 score and the S2
+  check of every post, and crawls the built site once: broken links across the whole blog
+  (internal and external, menus and footer included; sites that refuse automated clients are
+  listed to check by hand), duplicate titles and meta descriptions (paginated lists excluded),
+  orphan posts (no internal link points to them), stale posts with their aged passages, and the
+  decaying posts of K1. Findings on most posts are reported once, as site-wide fixes.
+- ✅ **A2. Overlapping posts.** `advisor/scripts/overlap.py` finds pairs of published posts on the
+  same topic (each among the other's closest posts) and proposes what to do: merge them, set them
+  apart, or link them. With K1's data, the queries both pages appear for are the evidence that
+  they compete. Extends the duplicate check `idea` already runs on new ideas.
+- ✅ **A3. Refresh an old post.** The `refresh` skill updates a published post: outdated facts
+  and versions, broken and redirected links, new internal links, a better excerpt for the
+  queries it appears for. `refresh/scripts/refresh.py` gathers what aged; the skill keeps the
+  author's voice and updates the modified date (`platform.modified_key`, default
+  `last_modified_at`) only for real changes.
+- ✅ **K1. Monthly KPIs from Google Analytics and Search Console.** The `kpi` skill connects to
+  the GA4 Data API and the Search Console API, read-only, and writes a monthly report: visits and
+  reading per post, traffic sources (including the channels the post was promoted on), clicks,
   impressions, CTR and position per post and per query, decay (posts losing clicks against the
   previous month and the same month last year) and opportunities (queries with many
   impressions and few clicks, pages ranking 8 to 20). Each month's figures are kept, so months

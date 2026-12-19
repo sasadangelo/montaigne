@@ -29,10 +29,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from montaigne_posts import (  # noqa: E402
     Post,
+    bare_urls,
     blocks,
     built_page,
     code_blocks,
-    bare_urls,
     find_post,
     link_target,
     post_links,
@@ -317,7 +317,7 @@ def measure_seo(profile: Profile, post: Post, posts: list[Post], report: Report)
                 1,
                 "important",
                 "meta description",
-                f"excerpt of {len(excerpt)} characters: search results " "cut it after ~160",
+                f"excerpt of {len(excerpt)} characters: search results cut it after ~160",
             )
         elif len(excerpt) < 50:
             report.add(1, "important", "meta description", f"excerpt of {len(excerpt)} characters: too short")

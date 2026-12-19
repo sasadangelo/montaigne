@@ -1,8 +1,8 @@
 ---
 name: blog
-description: Montaigne's entry point — lists the blog commands and the post pipeline, and routes a request such as "/montaigne:blog social my-post" to the right skill (onboarding, advisor, idea, planner, research, writer, illustrator, review, calendar, medium-importer, medium-mirror, social, style).
+description: Montaigne's entry point — lists the blog commands and the post pipeline, and routes a request such as "/montaigne:blog social my-post" to the right skill (onboarding, advisor, idea, planner, research, writer, illustrator, review, refresh, calendar, kpi, medium-importer, medium-mirror, social, style).
 disable-model-invocation: true
-argument-hint: "[onboarding|advisor|idea|planner|research|write|illustrate|review|calendar|medium-importer|medium-mirror|social|style] [topic or slug]"
+argument-hint: "[onboarding|advisor|idea|planner|research|write|illustrate|review|refresh|calendar|kpi|medium-importer|medium-mirror|social|style] [topic or slug]"
 ---
 
 # Montaigne — a blog engine
@@ -20,14 +20,16 @@ style guide; every other skill needs them.
 | Command | What it does |
 | --- | --- |
 | `/montaigne:onboarding` | Set up the blog, or change its settings |
-| `/montaigne:advisor` | Strategic review, content gaps, direction, channel strategy |
+| `/montaigne:advisor` | Strategic review, content gaps, direction, channel strategy; blog audit; overlapping posts |
 | `/montaigne:idea <topic>` | Evaluate an idea: approve, reject or transform |
 | `/montaigne:planner <topic>` | Plan an approved idea: outline, front matter, series |
 | `/montaigne:research <topic> [links, notes]` | Your links and notes, references, data and competitor gaps |
 | `/montaigne:writer <topic>` | Write the draft in the blog's style |
 | `/montaigne:illustrator <slug>` | Draw the hero image and diagrams (SVG) |
 | `/montaigne:review <slug>` | Check the draft, fix it, publish it |
+| `/montaigne:refresh <slug>` | Update a published post: facts, versions, links, excerpt |
 | `/montaigne:calendar` | The editorial calendar and distribution status |
+| `/montaigne:kpi` | Monthly KPIs from Google Analytics and Search Console |
 | `/montaigne:medium-importer` | Import an article from Medium |
 | `/montaigne:medium-mirror <slug>` | Mirror a published post on Medium |
 | `/montaigne:social <slug>` | Promote a post on the enabled channels |
@@ -54,6 +56,15 @@ idea → planner → research → writer → illustrator → review → publish 
 | 8. Mirror on Medium | medium-mirror | only when Medium mirroring is on in the profile |
 | 9. Promote | social | one post per enabled channel, ready to publish |
 
+## After publishing
+
+| Task | Skill | Result |
+| --- | --- | --- |
+| Monthly numbers | kpi | `<kpi.dir>/YYYY-MM.md`: visits, sources, search, decaying posts, opportunities |
+| Audit the blog | advisor | every post scored and checked; broken links, duplicates, orphan and stale posts |
+| Overlapping posts | advisor | pairs that compete in search: merge, set apart or link |
+| Refresh a post | refresh | aged facts, versions and links updated; the modified date for real changes |
+
 ## Routing
 
 1. Read the first word of the arguments.
@@ -63,14 +74,16 @@ idea → planner → research → writer → illustrator → review → publish 
 | Word | Skill |
 | --- | --- |
 | `onboarding`, `setup`, `init` | onboarding |
-| `advisor`, `strategy` | advisor |
+| `advisor`, `strategy`, `audit`, `overlap` | advisor |
 | `idea` | idea |
 | `planner`, `plan` | planner |
 | `research` | research |
 | `write`, `writer` | writer |
 | `illustrate`, `illustrator` | illustrator |
 | `review`, `reviewer`, `publish` | review |
+| `refresh`, `update` | refresh |
 | `calendar`, `roadmap` | calendar |
+| `kpi`, `analytics`, `stats` | kpi |
 | `medium-importer`, `import` | medium-importer |
 | `medium-mirror`, `mirror` | medium-mirror |
 | `social` | social |

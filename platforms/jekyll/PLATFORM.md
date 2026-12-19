@@ -52,6 +52,10 @@ Jekyll fields:
 - `excerpt`: summary, read by `jekyll-seo-tag` for the meta description
 - `categories`, `tags`
 - the series key named in the profile (`platform.series_key`), e.g. `post_series_id`
+- the date of the last real change, named in the profile (`platform.modified_key`, default
+  `last_modified_at`, which `jekyll-seo-tag` writes as `dateModified`). A dotted name such as
+  `sitemap.lastmod` is a nested field: `sitemap:` then `lastmod:` under it. Montaigne reads it to
+  find stale posts and writes it when a refresh changes what the reader learns.
 
 ## Markup
 
@@ -74,6 +78,22 @@ Jekyll fields:
 3. Set the roadmap entry to `status: published`.
 4. The post goes live when the site is built and deployed (usually commit and push).
 
+## Merging two posts
+
+When the advisor proposes to merge two overlapping posts, the merged post's URL must keep working:
+
+1. Fold what only the merged post says into the kept post, and set the kept post's modified date.
+2. Redirect the merged post's URL to the kept post. With the `jekyll-redirect-from` plugin (on
+   the GitHub Pages allow list), add to the kept post's front matter:
+
+   ```yaml
+   redirect_from:
+     - /<path of the merged post>/
+   ```
+
+   Without the plugin, ask the author before adding it to the `Gemfile` and `_config.yml`.
+3. Delete the merged post's file, and point the blog's links to it at the kept post.
+
 ## Building the site for the checks
 
 The review's on-page SEO check (`seo_check.py`) reads the post's page in the built site, so build
@@ -90,6 +110,8 @@ JEKYLL_ENV=production bundle exec jekyll build --drafts
 - If `_config.yml` sets a `destination`, pass the folder with `--site <folder>`.
 - When the site builds only in CI, check the live page after publishing:
   `seo_check.py <slug> --url <blog.url>/<path>/`.
+- The blog audit (`audit.py`) reads the same build: every page of it, for the broken links and
+  the duplicate titles and descriptions.
 
 ## Optional Jekyll plugins shipped with Montaigne
 
