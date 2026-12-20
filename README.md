@@ -295,7 +295,8 @@ own accounts.
 <summary><b>What is coming next?</b></summary>
 <br>
 
-Tests and continuous integration for the scripts. See the [roadmap](docs/roadmap.md).
+Tests and continuous integration for the scripts; then PageSpeed and Core Web Vitals, and the reader's
+funnel in the KPIs, from the first visit to the newsletter sign-up. See the [roadmap](docs/roadmap.md).
 
 </details>
 
