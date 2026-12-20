@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Index tracking.** `kpi.py index [--pending]` inspects every page of the live sitemap with
+  Search Console's URL Inspection API (read-only): indexed or not, the reason, the last crawl and
+  the canonical Google chose. Each check is kept in `<kpi.dir>/index.json` with every page's
+  history, so the next check reports the pages newly indexed and the ones that dropped out, until
+  the whole sitemap is on Google. `fetch` keeps the count of indexed pages with the last complete
+  month, and the report shows it against the previous month.
+- **KPI dashboard.** `kpi.py dashboard [--open]` writes `<kpi.dir>/dashboard.html`, a
+  self-contained page of the stored months and the index: totals against the month before,
+  indexed pages against the sitemap and over time, the pages left out by reason, one chart per
+  measure, traffic sources, posts with their index status, and the actions they call for. It
+  follows the system's light or dark setting.
+
 ## 0.1.3 — 2026-12-19
 
 - **Blog audit.** `advisor/scripts/audit.py` checks the whole blog: the measured score and the

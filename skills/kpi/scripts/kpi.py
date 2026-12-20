@@ -11,7 +11,8 @@ For a month it reads, with read-only access:
 - Analytics (GA4 Data API): views, users and reading time per page, scrolls to the end, sessions by
   channel and source, and the sources of the sessions that landed on each post;
 - Search Console (Search Analytics API): clicks, impressions, CTR and position per page, per query
-  and per page and query.
+  and per page and query;
+- Search Console (URL Inspection API): whether Google has indexed each page of the blog's sitemap.
 
 Each month is kept in <kpi.dir>/YYYY-MM.json with an analysis that compares it with the previous
 month and the same month last year: decaying posts (losing clicks), opportunities (queries with many
@@ -25,14 +26,17 @@ blog's repository is refused.
 Usage:
   uv run kpi.py auth                     # sign in with the OAuth client (opens the browser)
   uv run kpi.py check                    # what the credentials can read: GA4 properties, Search Console sites
-  uv run kpi.py fetch [--month YYYY-MM]  # read a month (default: the last complete one) and its comparisons
+  uv run kpi.py fetch [--month YYYY-MM]  # read a month (default: the last complete one), its comparisons, the index
   uv run kpi.py report [--month YYYY-MM] [--json]   # the analysis again, from the stored months
+  uv run kpi.py index [--pending] [--json]   # which pages of the sitemap Google has indexed, and since when
+  uv run kpi.py dashboard [--open]       # the stored months and the index as one HTML page, kept locally
 """
 
 import json
 import os
 import subprocess
 import sys
+import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -53,6 +57,9 @@ GA4 = "https://analyticsdata.googleapis.com/v1beta/properties/{property}:runRepo
 GA4_ADMIN = "https://analyticsadmin.googleapis.com/v1beta/accountSummaries"
 GSC = "https://searchconsole.googleapis.com/webmasters/v3/sites/{site}/searchAnalytics/query"
 GSC_SITES = "https://searchconsole.googleapis.com/webmasters/v3/sites"
+GSC_INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
+INSPECT_DAILY_QUOTA = 2000  # URL inspections per day and Search Console property
+INDEX_FILE = "index.json"
 
 DECAY_MIN_CLICKS = 10  # a post must have had this many clicks in the month it is compared with
 DECAY_DROP = -25  # percent: a drop at least this large is decay
@@ -378,6 +385,220 @@ def check(profile: Profile) -> str:
     return "\n".join(out)
 
 
+# ------------------------------------------------------------------------------------------ index
+
+
+def _sitemap_locs(url: str, seen: set[str]) -> list[str]:
+    """The page URLs of a sitemap, following a sitemap index to its sitemaps."""
+    import requests
+
+    if url in seen:
+        return []
+    seen.add(url)
+    response = requests.get(url, timeout=30, headers={"User-Agent": "Montaigne-KPI/1.0"})
+    if response.status_code >= 400:
+        raise KpiError(f"the sitemap {url} answered {response.status_code}")
+    try:
+        root = ElementTree.fromstring(response.content)
+    except ElementTree.ParseError as e:
+        raise KpiError(f"the sitemap {url} is not valid XML: {e}") from e
+    tag = root.tag.rsplit("}", 1)[-1]
+    locs = [(e.text or "").strip() for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "loc" and (e.text or "").strip()]
+    if tag == "sitemapindex":
+        return [page for loc in locs for page in _sitemap_locs(loc, seen)]
+    return locs
+
+
+def sitemap_urls(profile: Profile) -> list[str]:
+    """
+    The pages the blog asks Google to index: every URL of its live sitemap.
+
+    The sitemap is found in robots.txt (Sitemap: lines), else at /sitemap.xml or /sitemap_index.xml.
+    """
+    import requests
+
+    base = str(profile.get("blog.url") or "").rstrip("/")
+    if not base:
+        raise KpiError("set blog.url in .montaigne/profile.yml: the sitemap is read from the live site")
+    sitemaps = []
+    try:
+        robots = requests.get(base + "/robots.txt", timeout=30, headers={"User-Agent": "Montaigne-KPI/1.0"})
+        if robots.ok:
+            sitemaps = [
+                line.split(":", 1)[1].strip()
+                for line in robots.text.splitlines()
+                if line.lower().startswith("sitemap:") and line.split(":", 1)[1].strip()
+            ]
+    except requests.RequestException:
+        pass
+    seen: set[str] = set()
+    if sitemaps:  # every sitemap robots.txt names
+        return list(dict.fromkeys(page for sitemap in sitemaps for page in _sitemap_locs(sitemap, seen)))
+    for guess in (base + "/sitemap.xml", base + "/sitemap_index.xml"):  # else the first usual one that answers
+        try:
+            return list(dict.fromkeys(_sitemap_locs(guess, seen)))
+        except KpiError:
+            continue
+    raise KpiError(f"no sitemap found for {base}: name it in robots.txt with a Sitemap: line")
+
+
+def inspect_url(http, site: str, url: str) -> dict:
+    """What Google knows of one page: on Google or not, why, its last crawl and the canonical it chose."""
+    data = _call(http, "POST", GSC_INSPECT, {"inspectionUrl": url, "siteUrl": site, "languageCode": "en-US"})
+    result = data.get("inspectionResult", {}).get("indexStatusResult", {})
+    return {
+        "indexed": result.get("verdict") == "PASS",
+        "state": result.get("coverageState") or result.get("verdict") or "Unknown",
+        "last_crawl": (result.get("lastCrawlTime") or "")[:10] or None,
+        "google_canonical": result.get("googleCanonical"),
+        "user_canonical": result.get("userCanonical"),
+        "robots": result.get("robotsTxtState"),
+        "fetch": result.get("pageFetchState"),
+    }
+
+
+def index_path(profile: Profile) -> Path:
+    return profile.path_of("kpi.dir", ".montaigne/kpi") / INDEX_FILE
+
+
+def load_index(profile: Profile) -> dict:
+    path = index_path(profile)
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return {"site": None, "runs": [], "urls": {}}
+
+
+def index_summary(index: dict) -> dict:
+    """Indexed pages against the pages of the sitemap, by state, from the latest status of each page."""
+    pages = [u for u in index["urls"].values() if u.get("in_sitemap")]
+    states: dict[str, int] = defaultdict(int)
+    for page in pages:
+        if not page.get("indexed"):
+            states[page.get("state") or "Unknown"] += 1
+    return {
+        "checked": index["runs"][-1]["date"] if index["runs"] else None,
+        "total": len(pages),
+        "indexed": sum(1 for p in pages if p.get("indexed")),
+        "not_indexed": dict(sorted(states.items(), key=lambda kv: -kv[1])),
+    }
+
+
+def check_index(http, profile: Profile, pending_only: bool = False, log=None) -> dict:
+    """
+    Inspect the sitemap's pages with the URL Inspection API and keep each page's history.
+
+    Args:
+        http: An authorized session
+        profile: The blog's profile
+        pending_only: Inspect only the pages not indexed at the last check, and the new ones
+        log: Called with a progress line, or None
+
+    Returns:
+        The run: when, how many pages were inspected, what changed, and the summary after it
+    """
+    site = str(profile.get("kpi.search_console") or "").strip()
+    if not site:
+        raise KpiError("set kpi.search_console in .montaigne/profile.yml: the index status comes from Search Console")
+    urls = sitemap_urls(profile)
+    index = load_index(profile)
+    index["site"] = site
+    known = index["urls"]
+    for url, page in known.items():
+        page["in_sitemap"] = url in urls
+    wanted = [u for u in urls if not (pending_only and known.get(u, {}).get("indexed"))]
+    # The pages never checked first, then the ones checked longest ago: the daily quota may cut the list.
+    wanted.sort(key=lambda u: known.get(u, {}).get("checked") or "")
+    skipped = wanted[INSPECT_DAILY_QUOTA:]
+    wanted = wanted[:INSPECT_DAILY_QUOTA]
+    today = date.today().isoformat()
+    changes = []
+    for number, url in enumerate(wanted, 1):
+        if log and (number == 1 or number % 25 == 0 or number == len(wanted)):
+            log(f"Inspecting {number}/{len(wanted)}…")
+        status = inspect_url(http, site, url)
+        page = known.setdefault(url, {"history": []})
+        before = (page.get("indexed"), page.get("state")) if page.get("history") else None
+        page.update(status, checked=today, in_sitemap=True)
+        if before != (status["indexed"], status["state"]):
+            page["history"].append({"date": today, "indexed": status["indexed"], "state": status["state"]})
+            page["since"] = today
+            if status["indexed"] and not page.get("indexed_on"):
+                page["indexed_on"] = today
+            changes.append({"url": url, "before": before, "indexed": status["indexed"], "state": status["state"]})
+    summary = index_summary(index)
+    run = {
+        "date": datetime.now().isoformat(timespec="seconds"),
+        "inspected": len(wanted),
+        "pending_only": pending_only,
+        "total": summary["total"],
+        "indexed": summary["indexed"],
+    }
+    index["runs"].append(run)
+    path = index_path(profile)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
+    previous = index["runs"][-2] if len(index["runs"]) > 1 else None
+    return {
+        "run": run,
+        "previous": previous,
+        "changes": changes,
+        "skipped": len(skipped),
+        "summary": summary,
+        "pages": index["urls"],
+    }
+
+
+def render_index(result: dict) -> str:
+    """The index check as Markdown: the count, what changed, and every page not indexed, by reason."""
+    summary, run, previous = result["summary"], result["run"], result["previous"]
+    share = summary["indexed"] / summary["total"] if summary["total"] else 0
+    out = ["# Index status", "", f"**{summary['indexed']} of {summary['total']} pages indexed ({share:.0%})**"]
+    if previous:
+        delta = summary["indexed"] - previous["indexed"]
+        out[-1] += f" — {delta:+d} since {previous['date'][:10]} ({previous['indexed']} of {previous['total']})"
+    out += ["", f"Checked {run['date'][:16].replace('T', ' ')}: {run['inspected']} pages inspected"]
+    if run["pending_only"]:
+        out[-1] += " (only the ones not indexed before)"
+    if result["skipped"]:
+        out += ["", f"> {result['skipped']} pages were left for tomorrow: the daily quota is {INSPECT_DAILY_QUOTA}."]
+    if summary["total"] and summary["indexed"] == summary["total"]:
+        out += ["", "Every page of the sitemap is indexed: the tracking can stop."]
+
+    first_run = previous is None
+    news = [c for c in result["changes"] if c["before"] is not None or not first_run]
+    if news:
+        out += ["", "## Changes", ""]
+        for c in news:
+            mark = "now indexed" if c["indexed"] else f"not indexed: {c['state']}"
+            was = f" (was: {c['before'][1]})" if c["before"] else " (new in the sitemap)"
+            out.append(f"- {c['url']} — {mark}{was}")
+
+    waiting = [(url, p) for url, p in result["pages"].items() if p.get("in_sitemap") and not p.get("indexed")]
+    if waiting:
+        out += ["", "## Not indexed", ""]
+        by_state: dict[str, list] = defaultdict(list)
+        for url, page in waiting:
+            by_state[page.get("state") or "Unknown"].append((url, page))
+        for state, pages in sorted(by_state.items(), key=lambda kv: -len(kv[1])):
+            out += [f"### {state} ({len(pages)})", "", "| Page | Last crawl | Since | Google's canonical |"]
+            out += ["| --- | --- | --- | --- |"]
+            for url, page in sorted(pages, key=lambda item: item[1].get("last_crawl") or ""):
+                canonical = page.get("google_canonical")
+                other = canonical if canonical and canonical.rstrip("/") != url.rstrip("/") else ""
+                out.append(
+                    f"| {page_key(url)} | {page.get('last_crawl') or 'never'} | {page.get('since') or '—'} | "
+                    f"{other or 'the page itself' if canonical else '—'} |"
+                )
+            out.append("")
+        out += [
+            "Crawled but not indexed: Google read the page and left it out. Request indexing in Search Console "
+            "(URL inspection, about 10 a day), link it from related posts, and improve or merge it if it is thin.",
+            "Discovered but not indexed: Google knows the URL and has not crawled it yet; internal links help.",
+            "A canonical other than the page itself: Google takes another URL for the same content.",
+        ]
+    return "\n".join(out).rstrip() + "\n"
+
+
 # --------------------------------------------------------------------------------------- analysis
 
 
@@ -464,6 +685,8 @@ class Month:
             "impressions": sc.get("impressions"),
             "ctr": sc.get("ctr"),
             "position": sc.get("position"),
+            "indexed": self.data.get("index", {}).get("indexed"),
+            "indexable": self.data.get("index", {}).get("total"),
         }
 
 
@@ -677,6 +900,9 @@ def render(data: dict, limit: int = 15) -> str:
             else:
                 both.append(_pct(_change(t[key], value)))
         out.append(f"| {label} | {_num(t[key])} | {both[0]} | {both[1]} |")
+    if t.get("indexable"):
+        both = [f"{t['indexed'] - old['indexed']:+d}" if old.get("indexed") is not None else "—" for old in (prev, ago)]
+        out.append(f"| Indexed pages | {t['indexed']} of {t['indexable']} | {both[0]} | {both[1]} |")
 
     if len(a["trend"]) > 1:
         out += [
@@ -731,6 +957,21 @@ def render(data: dict, limit: int = 15) -> str:
         ]
     else:
         out.append("None." if (prev or ago) else "No earlier month stored to compare with.")
+
+    index = data.get("index")
+    if index:
+        share = index["indexed"] / index["total"] if index["total"] else 0
+        out += [
+            "",
+            "## Index",
+            "",
+            f"{index['indexed']} of the sitemap's {index['total']} pages are on Google ({share:.0%}), "
+            f"checked {str(index['checked'])[:10]}.",
+        ]
+        if index.get("not_indexed"):
+            out += ["", "| Not indexed because | Pages |", "| --- | --- |"]
+            out += [f"| {state} | {n} |" for state, n in index["not_indexed"].items()]
+            out += ["", "The pages, and what changed since the last check: `uv run kpi.py index --pending`."]
 
     out += ["", "## Opportunities", "", "### Many impressions, few clicks", ""]
     out += [
@@ -803,6 +1044,13 @@ def main() -> None:
                 data["analysis"] = analyse(profile, data)
                 store(profile, data)
             data = load_kpi(profile, month) or {}
+            # Google's index now, kept with the last complete month: an older month cannot be inspected back.
+            if month == last_complete_month() and profile.get("kpi.search_console") and "--no-index" not in args:
+                print("Checking the index…", file=sys.stderr)
+                result = check_index(http, profile, log=lambda line: print(line, file=sys.stderr))
+                data["index"] = result["summary"]
+                data["analysis"] = analyse(profile, data)
+                store(profile, data)
             if (date.today() - date.fromisoformat(period(month)[1])).days < 3:
                 data["analysis"]["notes"].append(
                     "Search Console needs two or three days to finalize a day's data: the last days may grow."
@@ -820,6 +1068,23 @@ def main() -> None:
             report = render(data)
             (profile.path_of("kpi.dir", ".montaigne/kpi") / f"{month}.md").write_text(report, encoding="utf-8")
             print(json.dumps(data["analysis"], indent=2, ensure_ascii=False) if "--json" in args else report)
+        elif command == "index":
+            result = check_index(
+                session(profile), profile, "--pending" in args, log=lambda line: print(line, file=sys.stderr)
+            )
+            if "--json" in args:
+                print(json.dumps({k: v for k, v in result.items() if k != "pages"}, indent=2, ensure_ascii=False))
+            else:
+                print(render_index(result))
+        elif command == "dashboard":
+            from kpi_dashboard import write_dashboard
+
+            path = write_dashboard(profile, load_index(profile), index_summary)
+            print(f"Dashboard: {path}")
+            if "--open" in args:
+                import webbrowser
+
+                webbrowser.open(path.as_uri())
         else:
             print(__doc__.split("Usage:")[1].rstrip(), file=sys.stderr)
             sys.exit(1)

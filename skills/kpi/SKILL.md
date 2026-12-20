@@ -1,13 +1,14 @@
 ---
 name: kpi
-description: Use when the user wants the blog's monthly numbers — visits, reading time, traffic sources and promotion channels, Search Console clicks, impressions, CTR and position per post and query, posts losing traffic, search opportunities — from Google Analytics 4 and Search Console, or wants to connect them. Keeps each month so months can be compared.
+description: Use when the user wants the blog's monthly numbers — visits, reading time, traffic sources and promotion channels, Search Console clicks, impressions, CTR and position per post and query, posts losing traffic, search opportunities — from Google Analytics 4 and Search Console, or wants to connect them; when the user wants to know which pages Google has indexed or to track indexing until every page is on Google; or wants the KPI dashboard. Keeps each month so months can be compared.
 ---
 
 # KPI — the blog's month in numbers
 
 This skill reads Google Analytics 4 and Search Console, with read-only access, and writes a
 monthly report. Each month is kept, so months can be compared; the decaying posts it finds
-feed the refresh skill and the advisor.
+feed the refresh skill and the advisor. It also tracks which pages of the sitemap Google has
+indexed, and draws the stored months and the index as a dashboard to look at every month.
 
 The script: `${CLAUDE_PLUGIN_ROOT}/skills/kpi/scripts/kpi.py`, run from the blog's repository
 with `uv run`.
@@ -87,6 +88,10 @@ compare with (`--no-compare` reads only the month). Each month goes to `<kpi.dir
 with its analysis; the report to `<kpi.dir>/YYYY-MM.md`. Search Console keeps 16 months of
 data: older months cannot be read later, so a monthly habit pays.
 
+For the last complete month, `fetch` also checks the index (Step 4) and keeps the count of
+indexed pages with the month (`--no-index` skips it): the index cannot be read back for a past
+month, so each month keeps the count it had when it was fetched.
+
 To see a stored month again, without calling Google:
 
 ```shell
@@ -119,12 +124,55 @@ Then the actions, each with its skill:
 - a page ranking 8–20 → links from related posts (`internal_links.py <slug>`, part 2) and a
   refresh;
 - two pages appearing for the same queries → the advisor's overlap check;
-- a channel that brings nobody → the advisor's channel strategy.
+- a channel that brings nobody → the advisor's channel strategy;
+- pages of the sitemap not indexed → Step 4.
+
+Then write the dashboard (Step 5) and give the author its path.
+
+## Step 4 — Track the index
+
+```shell
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/kpi/scripts/kpi.py index              # every page of the sitemap
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/kpi/scripts/kpi.py index --pending    # only the ones not indexed yet
+```
+
+The pages to index are the URLs of the live sitemap (named in robots.txt, else `/sitemap.xml` or
+`/sitemap_index.xml`). Each is inspected with Search Console's URL Inspection API: on Google or
+not, the reason (crawled but not indexed, discovered but not indexed, noindex, redirect, 404…),
+the last crawl, and the canonical Google chose. Every check is kept in `<kpi.dir>/index.json`,
+with each page's history, so the next check says what changed: pages newly indexed, pages that
+dropped out. The quota is 2,000 inspections a day per property, and each takes a few seconds:
+a full check of a few hundred pages takes minutes, so run it in the background.
+
+When the author has requested indexing of pages, `index --pending` every few days tracks them
+until every page is indexed; the report says when the tracking can stop. Read the pages left
+out with the author:
+
+- a page that should not be in the sitemap (a tag page, a redirect) → take it out of the sitemap;
+- a page that should be indexed and is missing from the sitemap → add it to the sitemap;
+- crawled but not indexed → request indexing in Search Console (about 10 a day), links from
+  related posts (`internal_links.py`), and the advisor's audit and overlap check for the thin
+  or overlapping ones;
+- a canonical other than the page itself → Google takes another URL for the same content: find
+  out why (a duplicate, a mirror without a canonical to the blog).
+
+## Step 5 — The dashboard
+
+```shell
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/kpi/scripts/kpi.py dashboard [--open]
+```
+
+It writes `<kpi.dir>/dashboard.html`, one self-contained page (nothing loaded from the web, the
+figures stay on the author's machine): the latest month's totals against the month before, the
+indexed pages against the sitemap, the index at every check, the pages left out by reason, one
+chart per measure for the stored months, the traffic sources, the posts with their index status,
+and what to do next. Write it after every `fetch` and `index`.
 
 ## Rules
 
 - Read-only: the skill never changes anything in Google Analytics or Search Console.
 - Credentials and tokens stay outside the repository and are never shown or committed.
 - Numbers come from the stored months only: never estimate a figure that is not there.
+- The dashboard and the index stay in `kpi.dir`, out of git, like the months.
 - A month that is not over is never stored; Search Console finalizes the last days of a month
   two or three days later.
