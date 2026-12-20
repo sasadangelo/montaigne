@@ -13,6 +13,8 @@
   indexed pages against the sitemap and over time, the pages left out by reason, one chart per
   measure, traffic sources, posts with their index status, and the actions they call for. It
   follows the system's light or dark setting.
+- The hero image check accepts an image's own width and height: it reports a hero without a
+  width, a height or the blog's class, not one whose size differs from `platform.image_attributes`.
 
 ## 0.1.3 — 2026-12-19
 

@@ -443,6 +443,21 @@ def image_file(profile: Profile, url: str) -> Path | None:
     return profile.root / path.lstrip("/")
 
 
+def _has_hero_attributes(attributes: str, template: str) -> bool:
+    """
+    Whether a hero image has what the blog's template asks for: a width, a height and the template's classes.
+
+    The values may differ from the template: an older image keeps its own size, which is what the
+    browser needs to reserve its space.
+    """
+    if template and "width" in template and not re.search(r"\bwidth\s*=", attributes):
+        return False
+    if template and "height" in template and not re.search(r"\bheight\s*=", attributes):
+        return False
+    classes = re.findall(r"(?<![\w-])\.([\w-]+)", template)
+    return all(re.search(rf"(?<![\w-])\.{re.escape(c)}\b", attributes) for c in classes)
+
+
 def measure_technical(profile: Profile, post: Post, report: Report) -> None:
     """Images, hero, OG image, code blocks, tables."""
     images = [link for link in post_links(post) if link.image]
@@ -470,9 +485,12 @@ def measure_technical(profile: Profile, post: Post, report: Report) -> None:
         lazy = "lazy" in image.attributes
         if i == 0 and lazy:
             report.add(image.line, "important", "hero image", 'loading="lazy" on the first image delays the LCP')
-        if i == 0 and hero_attributes and hero_attributes not in image.attributes:
+        if i == 0 and hero_attributes and not _has_hero_attributes(image.attributes, hero_attributes):
             report.add(
-                image.line, "minor", "hero image", f"the first image lacks the blog's attributes {hero_attributes}"
+                image.line,
+                "minor",
+                "hero image",
+                f"the first image lacks a width, a height or the blog's class (new posts use {hero_attributes})",
             )
         if i > 0 and not lazy:
             report.add(image.line, "minor", "lazy loading", f'{image.url}: add loading="lazy" (not the hero)')
