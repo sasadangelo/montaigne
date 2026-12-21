@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 — 2026-12-21
 
 - **Tests and CI.** The scripts have pytest tests in `tests/`: a small Jekyll blog with a profile
   written in a temporary folder, its built site with real images, Google's APIs faked, and every
