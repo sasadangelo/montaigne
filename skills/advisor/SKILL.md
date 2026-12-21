@@ -208,11 +208,20 @@ The report has:
 - **Stale posts**: not updated for N months, with the passages most likely to have aged
   (versions, years, "currently") first.
 - **Decaying posts**, from the latest month of KPIs.
+- **Page weight**: every indexable page of the build, as files: what it loads at first (HTML,
+  styles, scripts, the images not lazy-loaded) and what makes it heavy. Images too heavy, or PNG
+  and JPEG where WebP or AVIF would do, are listed once with the number of pages that show them;
+  each page lists its lazy-loaded hero (a later LCP), the images below it not lazy-loaded, images
+  without width and height (layout shifts), images more than 2.5 times wider than shown, embeds,
+  and a weight over 1 MB at first load. What the theme puts on most pages is reported once. The
+  platform guide's "Images and page speed" says how to fix each on Jekyll; PageSpeed Insights
+  measures the live pages (`/montaigne:kpi`, Step 6).
 
 Turn it into a plan, not a dump. Group the work: first the site-wide fixes (one change, every
 post), then the broken links, then the duplicates, then the posts to refresh (decaying first,
 then stale with the most aged passages; each with `/montaigne:refresh <slug>`), then the
-orphans (links from related posts: `internal_links.py <orphan>`, part 2). Say how many posts
+orphans (links from related posts: `internal_links.py <orphan>`, part 2), then the page weight
+(the theme's fixes, then the images shown on most pages). Say how many posts
 each step touches. Fix nothing without the author's go-ahead; when they agree, change the files
 and show what changed.
 

@@ -9,7 +9,9 @@
 #     headless Chrome, always complete even when the table is wider than the
 #     blog's column (bullet lists when Chrome is not available);
 #   - headings shift to <h3>/<h4>, the two levels Medium uses itself;
-#   - internal links become absolute, so they point back to the blog.
+#   - internal links become absolute, so they point back to the blog, and are
+#     tagged (utm_source=medium, utm_medium=referral, utm_campaign=<slug>) so
+#     the readers Medium sends are counted on Medium in Google Analytics.
 # The pages carry noindex and are not part of site.pages, so they stay out of
 # search results, the feed, and the sitemap. They have no canonical link: Medium's
 # importer follows it and takes the images from the original article, which are
@@ -236,6 +238,7 @@ module MediumEdition
       %(<img#{attrs}src="#{replacement ? url + replacement : src}")
     end
     html = html.gsub(/(href|src)="\/(?!\/)/) { %(#{Regexp.last_match(1)}="#{url}/) }
+    html = html.gsub(/href="(#{Regexp.escape(url)}\/[^"]*)"/) { %(href="#{tagged(Regexp.last_match(1), slug)}") }
     # Medium has two heading levels, which its own markup writes as <h3> and
     # <h4>: shift the blog's <h2>/<h3> (and below) to them and drop the ids.
     html = html.gsub(%r{<(/?)h([2-6])(?:\s[^>]*)?>}) do
@@ -252,6 +255,16 @@ module MediumEdition
       figcaption = caption ? "<figcaption>#{caption}</figcaption>" : ""
       %(<figure><img src="#{src}" alt="#{alt}">#{figcaption}</figure>)
     end
+  end
+
+  # A link to the blog with the Medium tags, before its #anchor, keeping its own query.
+  def tagged(link, slug)
+    return link if link.include?("utm_source=")
+
+    base, anchor = link.split("#", 2)
+    tags = "utm_source=medium&amp;utm_medium=referral&amp;utm_campaign=#{CGI.escape(slug)}"
+    joined = base.include?("?") ? "#{base}&amp;#{tags}" : "#{base}?#{tags}"
+    anchor ? "#{joined}##{anchor}" : joined
   end
 
   def page(site, post, body)

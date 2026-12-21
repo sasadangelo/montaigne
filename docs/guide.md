@@ -211,12 +211,21 @@ A post keeps working after it is published only if someone looks after it. Four 
 once a month:
 
 1. **`/montaigne:kpi`** reads Google Analytics 4 and Search Console for the last complete month
-   and writes a report in `.montaigne/kpi/`: visits, reading time and scrolls to the end per
-   post, traffic sources (with the channels each post was promoted on), search clicks,
-   impressions, CTR and position per post and per query, the posts losing clicks against the
-   previous month and the same month last year, and the opportunities: queries with many
-   impressions and few clicks, pages ranking 8 to 20. Each month is kept, so the next report
-   compares with it.
+   and writes a report in `.montaigne/kpi/`: the traffic funnel (sessions, users new and
+   returning, engagement, scrolls to the end, and where the readers come from, down to the page
+   of another site that sent them), the search funnel (pages indexed, queries and pages by
+   position band, a visibility index for the blog and each category, CTR against the CTR the
+   blog gets at those positions, clicks), visits, reading time and scrolls to the end per post,
+   the channels each post was promoted on and the readers its tagged links brought, newsletter
+   sign-ups by channel and post, the posts losing clicks against the previous month and the same
+   month last year, and the opportunities: queries with many impressions and few clicks, pages
+   ranking 8 to 20, pages whose title loses clicks. Each month is kept, so the next report
+   compares with it, and `kpi.py dashboard` draws them all as one page.
+
+   It also measures speed: the whole site's Core Web Vitals every month, and `pagespeed.py` runs
+   PageSpeed Insights on every page of the sitemap, mobile and desktop, keeping each page's
+   history (it needs a free API key, kept outside the repository). For the sign-ups, add the
+   include `montaigne-signup.html` to the layout (the kpi skill shows how).
 
    The first time, the skill walks you through Google Cloud: enable the two APIs, create an OAuth
    client for a desktop app (or a service account), save its JSON in
@@ -228,8 +237,10 @@ once a month:
    (`JEKYLL_ENV=production bundle exec jekyll build --drafts`), the review's measured checks and
    on-page SEO check run on every post, and the whole built site is crawled: broken links (menus
    and footer included), duplicate titles and descriptions, orphan posts nothing links to, stale
-   posts with the passages most likely to have aged, and the decaying posts of the KPIs. Problems
-   on most posts are reported once, as a fix in the theme or `_config.yml`.
+   posts with the passages most likely to have aged, the decaying posts of the KPIs, and the
+   weight of every page: heavy images, PNG and JPEG where WebP would do, a lazy-loaded hero,
+   images without width and height. Problems on most posts are reported once, as a fix in the
+   theme or `_config.yml`.
 
 3. **`/montaigne:advisor`, "which posts overlap?"**: pairs of posts on the same topic that may
    compete in search, each with a proposal: merge them (with a redirect), set them apart (each
@@ -272,4 +283,5 @@ once a month:
 | `kpi.py` refuses the credentials file | It is inside the blog's repository: move it to `~/.config/montaigne/google/` and set `kpi.credentials` |
 | `kpi.py` answers 403 | Enable the API it names in the Google Cloud project, or give the account read access to the GA4 property and the Search Console site |
 | The audit takes minutes | It checks every external link: `--offline` skips them |
+| `pagespeed.py` stops: the daily quota is used up | Without an API key the quota is shared with everyone: create a key (kpi skill, Step 6) |
 | The Medium edition page is 404 | `medium: true` missing in the post, or the plugin not deployed |

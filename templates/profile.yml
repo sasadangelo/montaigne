@@ -64,6 +64,8 @@ kpi:
   ga4_property: ""                      # GA4 property ID, numbers only; "" if none
   search_console: ""                    # e.g. sc-domain:example.com or https://example.com/; "" if none
   credentials: ~/.config/montaigne/google/credentials.json   # OAuth desktop client or service account key
+  pagespeed_key: ~/.config/montaigne/google/pagespeed-key.txt # a file holding a PageSpeed Insights API key
+  signup_event: newsletter_signup       # the GA4 event of a newsletter sign-up (the Jekyll include sends it)
   dir: .montaigne/kpi                   # the monthly figures (add it to .gitignore)
 
 # Distribution channels. Only channels with enabled: true are offered by the

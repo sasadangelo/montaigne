@@ -15,9 +15,13 @@ For a month it reads, with read-only access:
 - Search Console (URL Inspection API): whether Google has indexed each page of the blog's sitemap.
 
 Each month is kept in <kpi.dir>/YYYY-MM.json with an analysis that compares it with the previous
-month and the same month last year: decaying posts (losing clicks), opportunities (queries with many
-impressions and few clicks, pages ranking 8 to 20), and the traffic of the channels each post was
-promoted on (the roadmap's distributed flags). The report is written next to it as YYYY-MM.md.
+month and the same month last year: the traffic funnel (the month at a glance, where the readers come
+from, down to the page that sent them), the search funnel (indexed pages, position bands, visibility
+by category, CTR against the CTR expected at each position, the readers search brings), decaying posts
+(losing clicks), opportunities (queries with many impressions and few clicks, pages ranking 8 to 20),
+the traffic of the channels each post was promoted on (the roadmap's distributed flags and the tagged
+links' utm_campaign), the newsletter sign-ups with the conversion at every step, and the Core Web
+Vitals of the whole site (pagespeed.py). The report is written next to it as YYYY-MM.md.
 
 Credentials stay outside the repository: an OAuth client for a desktop app (the author signs in once
 with `auth`) or a service account key, by default in ~/.config/montaigne/google/. A path inside the
@@ -30,8 +34,10 @@ Usage:
   uv run kpi.py report [--month YYYY-MM] [--json]   # the analysis again, from the stored months
   uv run kpi.py index [--pending] [--json]   # which pages of the sitemap Google has indexed, and since when
   uv run kpi.py dashboard [--open]       # the stored months and the index as one HTML page, kept locally
+  uv run kpi.py subscribers <export.csv> # the newsletter's subscribers by month, from the platform's export
 """
 
+import csv
 import json
 import os
 import subprocess
@@ -45,12 +51,16 @@ from urllib.parse import quote, urlparse
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import funnel  # noqa: E402
+import pagespeed  # noqa: E402
 from montaigne_posts import kpi_months, load_kpi, page_key, post_key, published_posts  # noqa: E402
 from montaigne_profile import Profile, load_profile_or_exit  # noqa: E402
 
 SCOPES = [
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
+    "openid",  # PageSpeed Insights accepts the sign-in with it: no API key needed (pagespeed.py)
 ]
 DEFAULT_CREDENTIALS = "~/.config/montaigne/google/credentials.json"
 GA4 = "https://analyticsdata.googleapis.com/v1beta/properties/{property}:runReport"
@@ -60,6 +70,8 @@ GSC_SITES = "https://searchconsole.googleapis.com/webmasters/v3/sites"
 GSC_INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
 INSPECT_DAILY_QUOTA = 2000  # URL inspections per day and Search Console property
 INDEX_FILE = "index.json"
+SUBSCRIBERS_FILE = "subscribers.json"
+SIGNUP_EVENT = "newsletter_signup"  # the event the sign-up include sends (platforms/jekyll/_includes)
 
 DECAY_MIN_CLICKS = 10  # a post must have had this many clicks in the month it is compared with
 DECAY_DROP = -25  # percent: a drop at least this large is decay
@@ -177,6 +189,7 @@ def authorize(profile: Profile) -> str:
     credentials = credentials_path(profile)
     if _kind(credentials) == "service account":
         return f"{credentials} is a service account key: no sign-in needed (add its e-mail to GA4 and Search Console)"
+    os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")  # Google may list the granted scopes another way
     flow = InstalledAppFlow.from_client_secrets_file(str(credentials), SCOPES)
     creds = flow.run_local_server(port=0, open_browser=True)
     _write_private(token_path(credentials), creds.to_json())
@@ -184,7 +197,7 @@ def authorize(profile: Profile) -> str:
 
 
 def session(profile: Profile):
-    """An authorized HTTP session for the two APIs, read-only."""
+    """An authorized HTTP session for Google's APIs, read-only, with the scopes the sign-in granted."""
     from google.auth.transport.requests import AuthorizedSession, Request
 
     credentials = credentials_path(profile)
@@ -198,7 +211,8 @@ def session(profile: Profile):
     token = token_path(credentials)
     if not token.is_file():
         raise KpiError("not signed in yet: run `uv run kpi.py auth` in a terminal once")
-    creds = Credentials.from_authorized_user_file(str(token), SCOPES)
+    # The scopes the token was granted, not SCOPES: a sign-in from before a scope was added keeps working.
+    creds = Credentials.from_authorized_user_file(str(token))
     if not creds.valid:
         if creds.expired and creds.refresh_token:
             creds.refresh(Request())
@@ -206,6 +220,32 @@ def session(profile: Profile):
         else:
             raise KpiError("the sign-in expired: run `uv run kpi.py auth` again")
     return AuthorizedSession(creds)
+
+
+def pagespeed_session(profile: Profile):
+    """
+    The Google sign-in for PageSpeed Insights, with the same credentials as GA4 and Search Console.
+
+    Returns:
+        The session, or None when there are no credentials, or the sign-in is from before Montaigne asked for the
+        openid scope (then `kpi.py auth` once again)
+    """
+    try:
+        credentials = credentials_path(profile)
+        kind = _kind(credentials)
+    except KpiError:
+        return None
+    if kind == "oauth":
+        token = token_path(credentials)
+        if not token.is_file():
+            return None
+        try:
+            granted = json.loads(token.read_text(encoding="utf-8")).get("scopes") or []
+        except (OSError, ValueError):
+            return None
+        if "openid" not in granted:
+            return None
+    return session(profile)
 
 
 # ------------------------------------------------------------------------------------------- APIs
@@ -275,6 +315,11 @@ def gsc_query(http, site: str, start: str, end: str, dimensions: list[str]) -> l
         start_row += limit
 
 
+def _event(name: str) -> dict:
+    """A GA4 filter on one event."""
+    return {"filter": {"fieldName": "eventName", "stringFilter": {"value": name}}}
+
+
 def fetch_month(http, profile: Profile, month: str) -> dict:
     """Every figure of a month, from both APIs."""
     start, end = period(month)
@@ -299,6 +344,7 @@ def fetch_month(http, profile: Profile, month: str) -> dict:
                 )
                 or [{}]
             )[0],
+            "users": ga4_report(http, property_id, start, end, ["newVsReturning"], ["totalUsers", "sessions"]),
             "pages": ga4_report(
                 http,
                 property_id,
@@ -314,9 +360,25 @@ def fetch_month(http, profile: Profile, month: str) -> dict:
                 end,
                 ["pagePath"],
                 ["eventCount"],
-                dimensionFilter={"filter": {"fieldName": "eventName", "stringFilter": {"value": "scroll"}}},
+                dimensionFilter=_event("scroll"),
             ),
-            "channels": ga4_report(http, property_id, start, end, ["sessionDefaultChannelGroup"], ["sessions"]),
+            "channels": ga4_report(
+                http,
+                property_id,
+                start,
+                end,
+                ["sessionDefaultChannelGroup"],
+                ["sessions", "engagedSessions", "userEngagementDuration", "screenPageViews"],
+            ),
+            "channel_scrolls": ga4_report(
+                http,
+                property_id,
+                start,
+                end,
+                ["sessionDefaultChannelGroup"],
+                ["eventCount"],
+                dimensionFilter=_event("scroll"),
+            ),
             "sources": ga4_report(
                 http,
                 property_id,
@@ -332,6 +394,34 @@ def fetch_month(http, profile: Profile, month: str) -> dict:
                 end,
                 ["landingPage", "sessionSource", "sessionDefaultChannelGroup"],
                 ["sessions"],
+            ),
+            # The page that sent each reader (another site's), and the page it landed on.
+            "referrers": ga4_report(
+                http,
+                property_id,
+                start,
+                end,
+                ["pageReferrer", "pagePath"],
+                ["eventCount"],
+                dimensionFilter=_event("page_view"),
+            ),
+            # The tagged promotion links: utm_campaign is the post's slug.
+            "campaigns": ga4_report(
+                http,
+                property_id,
+                start,
+                end,
+                ["sessionCampaignName", "sessionSource", "sessionMedium", "sessionDefaultChannelGroup"],
+                ["sessions", "engagedSessions"],
+            ),
+            "signups": ga4_report(
+                http,
+                property_id,
+                start,
+                end,
+                ["pagePath", "sessionSource", "sessionDefaultChannelGroup", "sessionCampaignName"],
+                ["eventCount"],
+                dimensionFilter=_event(str(profile.get("kpi.signup_event") or SIGNUP_EVENT)),
             ),
         }
     site = str(profile.get("kpi.search_console") or "").strip()
@@ -676,17 +766,29 @@ class Month:
     def totals(self) -> dict:
         ga = self.data.get("ga4", {}).get("totals", {})
         sc = self.data.get("search_console", {}).get("totals", {})
+        glance = funnel.glance(self.data)
+        signups = self.data.get("ga4", {}).get("signups")
+        speed = (self.data.get("speed") or {}).get("mobile") or {}
         return {
             "sessions": ga.get("sessions"),
             "users": ga.get("totalUsers"),
+            "new_users": glance["new_users"],
+            "returning_users": glance["returning_users"],
             "views": ga.get("screenPageViews"),
             "engagement_rate": round(ga["engagedSessions"] / ga["sessions"], 3) if ga.get("sessions") else None,
+            "engagement_seconds": glance["engagement_seconds"],
+            "views_per_session": glance["views_per_session"],
+            "scrolls": glance["scrolls"],
             "clicks": sc.get("clicks"),
             "impressions": sc.get("impressions"),
             "ctr": sc.get("ctr"),
             "position": sc.get("position"),
             "indexed": self.data.get("index", {}).get("indexed"),
             "indexable": self.data.get("index", {}).get("total"),
+            "signups": sum(r.get("eventCount", 0) for r in signups) if signups is not None else None,
+            "lcp_mobile": speed.get("lcp_ms"),
+            "inp_mobile": speed.get("inp_ms"),
+            "cls_mobile": speed.get("cls"),
         }
 
 
@@ -712,6 +814,10 @@ def analyse(profile: Profile, data: dict) -> dict:
     extra = _extra_sources(profile)
     promoted = _promoted(profile)
 
+    def channel_of(source: str, group: str) -> str:
+        return source_channel(source, group, extra)
+
+    tagged = funnel.campaigns(data, channel_of)
     landing: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for r in data.get("ga4", {}).get("landing", []):
         channel = source_channel(r.get("sessionSource", ""), r.get("sessionDefaultChannelGroup", ""), extra)
@@ -723,6 +829,9 @@ def analyse(profile: Profile, data: dict) -> dict:
         views = g.get("screenPageViews", 0)
         channels = dict(sorted(landing.get(key, {}).items(), key=lambda kv: -kv[1]))
         on = promoted.get(post.slug, [])
+        # A promoted channel's readers: those its tagged links brought (wherever they landed), or those who landed
+        # on the post from it.
+        links = {c: v["sessions"] for c, v in tagged.get(post.slug, {}).items()}
         per_post.append(
             {
                 "slug": post.slug,
@@ -737,7 +846,8 @@ def analyse(profile: Profile, data: dict) -> dict:
                 "ctr": s.get("ctr", 0),
                 "position": s.get("position"),
                 "channels": channels,
-                "promoted_on": {c: channels.get(c, 0) for c in on},
+                "tagged": links,
+                "promoted_on": {c: max(channels.get(c, 0), links.get(c, 0)) for c in on},
             }
         )
     per_post.sort(key=lambda p: (-p["views"], -p["clicks"]))
@@ -816,6 +926,23 @@ def analyse(profile: Profile, data: dict) -> dict:
             r["sessions"]
         )
 
+    stored_months = [json.loads(p.read_text(encoding="utf-8")) for p in kpi_months(profile) if p.stem < month]
+    blog_url = str(profile.get("blog.url") or "")
+    traffic = funnel.traffic(data, previous, blog_url, posts, channel_of)
+    search = funnel.search(
+        data, previous, stored_months + [data], posts, data.get("index"), (previous or {}).get("index")
+    )
+    subscribers = load_subscribers(profile).get("months", {}).get(month)
+    signups = funnel.signups(data, previous, posts, channel_of, subscribers)
+    campaigns = sorted(
+        (
+            {"campaign": name, "channels": by_channel, "sessions": sum(v["sessions"] for v in by_channel.values())}
+            for name, by_channel in tagged.items()
+        ),
+        key=lambda c: -c["sessions"],
+    )
+    speed = {"now": data.get("speed"), "before": (previous or {}).get("speed")}
+
     totals = now.totals()
     compare = {
         "previous_month": before.totals() if before else None,
@@ -838,6 +965,11 @@ def analyse(profile: Profile, data: dict) -> dict:
             for c, n in sorted(channels.items(), key=lambda kv: -kv[1])
         ],
         "posts": per_post,
+        "traffic": traffic,
+        "search": search,
+        "campaigns": campaigns,
+        "signups": signups,
+        "speed": speed,
         "top_queries": sorted(data.get("search_console", {}).get("queries", []), key=lambda q: -q["clicks"])[:25],
         "decay": decay,
         "opportunities": {"low_ctr_queries": low_ctr[:25], "striking_distance": striking[:25]},
@@ -848,6 +980,13 @@ def analyse(profile: Profile, data: dict) -> dict:
                 None if year_ago else f"{shift(month, -12)} is not stored: no comparison with last year.",
                 None if "ga4" in data else "No GA4 property in the profile: visits and reading are missing.",
                 None if "search_console" in data else "No Search Console site in the profile: search is missing.",
+                f"No sign-up event ({profile.get('kpi.signup_event') or SIGNUP_EVENT}) this month: is the sign-up "
+                "include on the subscribe form or link, and the event a key event in GA4? (platform guide)"
+                if signups["tracked"] and not signups["total"]
+                else None,
+                f"The Core Web Vitals could not be read: {data['speed']['error']}"
+                if (data.get("speed") or {}).get("error")
+                else None,
             )
             if n
         ],
@@ -867,6 +1006,11 @@ def _num(value) -> str:
     if isinstance(value, float):
         return f"{value:.1%}" if value < 1 else f"{value:.1f}"
     return f"{value:,}"
+
+
+def _index(value) -> str:
+    """The visibility index: the clicks the impressions would bring at the expected CTR, not a share."""
+    return "—" if value is None else f"{value:,.1f}"
 
 
 def render(data: dict, limit: int = 15) -> str:
@@ -918,9 +1062,9 @@ def render(data: dict, limit: int = 15) -> str:
             for m in a["trend"]
         ]
 
-    if a["channels"]:
-        out += ["", "## Traffic sources", "", "| Channel | Sessions | vs previous month |", "| --- | --- | --- |"]
-        out += [f"| {c['channel']} | {_num(c['sessions'])} | {_pct(c['change_month'])} |" for c in a["channels"]]
+    out += render_traffic(a)
+    out += render_search(a)
+    out += render_speed(a)
 
     out += [
         "",
@@ -930,12 +1074,11 @@ def render(data: dict, limit: int = 15) -> str:
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for p in [p for p in a["posts"] if p["views"] or p["impressions"]][:limit]:
-        # The post's main sources, and every channel it was promoted on (★), even when it brought nobody.
-        shown = list(p["channels"].items())[:3] + [
-            (c, n) for c, n in p["promoted_on"].items() if c not in p["channels"]
-        ]
-        shown += [(c, n) for c, n in p["promoted_on"].items() if c in p["channels"] and (c, n) not in shown]
-        sources = ", ".join(f"{c} {n}" + ("★" if c in p["promoted_on"] else "") for c, n in shown) or "—"
+        # The post's main sources, and every channel it was promoted on (★), even when it brought nobody, with the
+        # readers its tagged links brought when they are more than those who landed on the post.
+        shown = dict(list(p["channels"].items())[:3])
+        shown.update(p["promoted_on"])
+        sources = ", ".join(f"{c} {n}" + ("★" if c in p["promoted_on"] else "") for c, n in shown.items()) or "—"
         end = f"{p['read_to_end']:.0%}" if p["read_to_end"] is not None else "—"
         reading = f"{p['reading_seconds'] // 60}:{p['reading_seconds'] % 60:02d}" if p["views"] else "—"
         out.append(
@@ -973,6 +1116,9 @@ def render(data: dict, limit: int = 15) -> str:
             out += [f"| {state} | {n} |" for state, n in index["not_indexed"].items()]
             out += ["", "The pages, and what changed since the last check: `uv run kpi.py index --pending`."]
 
+    out += render_promotion(a)
+    out += render_signups(a)
+
     out += ["", "## Opportunities", "", "### Many impressions, few clicks", ""]
     out += [
         f'- "{q["query"]}" — {q["impressions"]:,} impressions, {q["clicks"]} clicks ({q["ctr"]:.1%}), position '
@@ -999,6 +1145,350 @@ def render(data: dict, limit: int = 15) -> str:
         "Close to the first page: internal links from related posts and a refresh can lift them.",
     ]
     return "\n".join(out) + "\n"
+
+
+def _seconds(value) -> str:
+    return "—" if value is None else f"{value // 60}:{value % 60:02d}"
+
+
+def _points(now, before) -> str:
+    """The change of a rate, in percentage points."""
+    return f"{(now - before) * 100:+.1f} pt" if now is not None and before is not None else "—"
+
+
+def _share(value) -> str:
+    return "—" if value is None else f"{value:.1%}" if value < 0.1 else f"{value:.0%}"
+
+
+def render_traffic(a: dict) -> list[str]:
+    """K2: the month at a glance, then where the readers come from."""
+    traffic = a.get("traffic")
+    if not traffic or traffic["glance"].get("sessions") is None:
+        return []
+    g, c = traffic["glance"], traffic["change"]
+    out = ["", "## The traffic funnel", "", "| | This month | vs previous month |", "| --- | --- | --- |"]
+    users = _num(g["users"])
+    if g.get("new_users") is not None:
+        users += f" ({_num(g['new_users'])} new, {_num(g['returning_users'])} returning)"
+    rows = [
+        ("Sessions", _num(g["sessions"]), _pct(c.get("sessions"))),
+        ("Views", _num(g["views"]), _pct(c.get("views"))),
+        ("Users", users, _pct(c.get("users"))),
+        (
+            "Engaged sessions",
+            f"{_num(g['engaged_sessions'])} ({_share(g['engagement_rate'])})",
+            _pct(c.get("engaged_sessions")),
+        ),
+        ("Engagement time per session", _seconds(g["engagement_seconds"]), _pct(c.get("engagement_seconds"))),
+        ("Views per session", _num(g["views_per_session"]), _pct(c.get("views_per_session"))),
+        (
+            "Read to the end (scrolls)",
+            f"{_num(g['scrolls'])} ({_share(g['scroll_rate'])} of views)" if g.get("scrolls") is not None else "—",
+            _pct(c.get("scrolls")),
+        ),
+    ]
+    out += [f"| {label} | {value} | {change} |" for label, value, change in rows]
+    out += [
+        "",
+        "### Where the readers come from",
+        "",
+        "| Source | Sessions | vs previous month |",
+        "| --- | --- | --- |",
+    ]
+    for s in traffic["sources"]:
+        label = s["kind"] + (f" ({_num(traffic['google'])} from Google)" if s["kind"] == "search" else "")
+        out.append(f"| {label} | {_num(s['sessions'])} | {_pct(s['change'])} |")
+    if a.get("channels"):
+        out += ["", "By channel (social networks and sites named from the source):", ""]
+        out += ["| Channel | Sessions | vs previous month |", "| --- | --- | --- |"]
+        out += [f"| {ch['channel']} | {_num(ch['sessions'])} | {_pct(ch['change_month'])} |" for ch in a["channels"]]
+    if traffic["referrers"]:
+        out += ["", "### Referrers", "", "| Source | Sessions | Engaged | vs previous month |"]
+        out += ["| --- | --- | --- | --- |"]
+        out += [
+            f"| {r['source']} | {_num(r['sessions'])} | {_num(r['engaged_sessions'])} | {_pct(r['change'])} |"
+            for r in traffic["referrers"][:12]
+        ]
+    if traffic["referring_pages"]:
+        out += ["", "### Pages that sent readers", "", "| From | To | Views |", "| --- | --- | --- |"]
+        out += [
+            f"| {r['referrer']} | {('`' + r['slug'] + '`') if r['slug'] else r['page']} | {_num(r['views'])} |"
+            for r in traffic["referring_pages"][:15]
+        ]
+    return out
+
+
+def render_search(a: dict) -> list[str]:
+    """K3: the search funnel, each step against the month before."""
+    search = a.get("search")
+    if not search or all(s["value"] is None for s in search["steps"][1:]):
+        return []
+    labels = {
+        "indexed": "Pages indexed",
+        "queries": "Queries with impressions",
+        "pages ranking": "Pages with impressions",
+        "impressions": "Impressions",
+        "visibility": "Visibility index",
+        "ctr": "CTR",
+        "clicks": "Clicks",
+    }
+    out = [
+        "",
+        "## The search funnel",
+        "",
+        "| Step | This month | Previous month | Change |",
+        "| --- | --- | --- | --- |",
+    ]
+    for s in search["steps"]:
+        if s["value"] is None:
+            continue
+        if s["step"] == "indexed":
+            value = f"{s['value']} of {s['of']}"
+            change = f"{s['value'] - s['before']:+d}" if s["before"] is not None else "—"
+        elif s["step"] == "ctr":
+            value = f"{s['value']:.1%} (expected {s['expected']:.1%})" if s.get("expected") else f"{s['value']:.1%}"
+            change = _points(s["value"], s["before"])
+        elif s["step"] == "visibility":
+            value, change = _index(s["value"]), _pct(s["change"])
+        else:
+            value, change = _num(s["value"]), _pct(s["change"])
+        if s["before"] is None:
+            before = "—"
+        elif s["step"] == "ctr":
+            before = f"{s['before']:.1%}"
+        else:
+            before = _index(s["before"]) if s["step"] == "visibility" else _num(s["before"])
+        out.append(f"| {labels[s['step']]} | {value} | {before} | {change} |")
+    out += [
+        "",
+        "The visibility index adds up each query's impressions times the CTR expected at its position: it grows "
+        "with more impressions and with better positions.",
+        "",
+        "### Position bands",
+        "",
+        "| Position | Queries | Pages | Impressions | Queries vs previous month |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for b in search["bands"]:
+        old = (b.get("before") or {}).get("queries")
+        change = f"{b['queries'] - old:+d}" if old is not None else "—"
+        out.append(f"| {b['band']} | {_num(b['queries'])} | {_num(b['pages'])} | {_num(b['impressions'])} | {change} |")
+    if search["categories"]:
+        out += [
+            "",
+            "### Visibility by category",
+            "",
+            "| Category | Visibility | vs previous month |",
+            "| --- | --- | --- |",
+        ]
+        out += [f"| {c['category']} | {_index(c['visibility'])} | {_pct(c['change'])} |" for c in search["categories"]]
+    if search["ctr_gaps"]:
+        out += [
+            "",
+            "### Pages that lose clicks",
+            "",
+            "Their CTR is under 60% of what their positions get on this blog: the title or the description does not "
+            "make searchers click. Refresh them (`/montaigne:refresh <slug>`, the title and the excerpt).",
+            "",
+        ]
+        out += [
+            f"- `{g['slug'] or g['page']}` — CTR {g['ctr']:.1%} where its positions get {g['expected_ctr']:.1%} "
+            f"(position {g['position']}, {_num(g['impressions'])} impressions): about {g['lost_clicks']} clicks lost"
+            for g in search["ctr_gaps"][:10]
+        ]
+    own = [k for k, v in search["expected_ctr"].items() if v["source"] == "blog"]
+    out += [
+        "",
+        "Expected CTR: the blog's own at "
+        + (", ".join(own) if own else "no position yet")
+        + f" (from {funnel.OWN_CTR_MIN_IMPRESSIONS} impressions over the stored months), a typical one elsewhere.",
+    ]
+    readers, old = search["readers"]["now"], search["readers"]["before"]
+    if readers.get("sessions"):
+        out += [
+            "",
+            "### The readers search brings",
+            "",
+            "| | This month | Previous month |",
+            "| --- | --- | --- |",
+            f"| Sessions | {_num(readers['sessions'])} | {_num(old.get('sessions'))} |",
+            f"| Engagement time per session | {_seconds(readers['engagement_seconds'])} | "
+            f"{_seconds(old.get('engagement_seconds'))} |",
+            f"| Views per session | {_num(readers['views_per_session'])} | {_num(old.get('views_per_session'))} |",
+            f"| Scrolls to the end per view | {_share(readers['scrolls_per_view'])} | "
+            f"{_share(old.get('scrolls_per_view'))} |",
+        ]
+    return out
+
+
+def render_speed(a: dict) -> list[str]:
+    """P1: the whole site's Core Web Vitals, from Chrome's real users."""
+    speed = a.get("speed") or {}
+    now, before = speed.get("now") or {}, speed.get("before") or {}
+    if not now:
+        return []  # not read this month (--no-speed, or an older month)
+    if not any(now.get(s) for s in pagespeed.STRATEGIES):
+        why = (
+            f"PageSpeed Insights did not answer: {now['error']}"
+            if now.get("error")
+            else "Too little traffic for Chrome's field data (28 days of real users)"
+        )
+        return [
+            "",
+            "## Core Web Vitals (the whole site)",
+            "",
+            f"{why}. The pages in the lab: `pagespeed.py` (kpi skill, Step 6).",
+        ]
+    out = [
+        "",
+        "## Core Web Vitals (the whole site)",
+        "",
+        f"Real Chrome users over the 28 days to {now.get('checked')}, at the 75th percentile.",
+        "",
+        "| | LCP | INP | CLS | Previous month |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for strategy in pagespeed.STRATEGIES:
+        data, old = now.get(strategy) or {}, before.get(strategy) or {}
+        if not data:
+            continue
+        cells = [pagespeed._metric(m, data.get(m)) for m in ("lcp_ms", "inp_ms", "cls")]
+        previous = " · ".join(pagespeed._metric(m, old.get(m)) for m in ("lcp_ms", "inp_ms", "cls")) if old else "—"
+        out.append(f"| {strategy} | {' | '.join(cells)} | {previous} |")
+    out += ["", "Every page, in the lab and with its own real users: `pagespeed.py` (kpi skill, Step 6)."]
+    return out
+
+
+def render_promotion(a: dict) -> list[str]:
+    """K4: the readers the tagged links brought, by post and channel."""
+    campaigns = a.get("campaigns")
+    if campaigns is None:
+        return []
+    out = ["", "## Promotion (tagged links)", ""]
+    if not campaigns:
+        return out + [
+            "No tagged link brought a reader this month. The social skill, the Medium edition and the newsletter "
+            "tag the links they prepare (utm_campaign = the post's slug)."
+        ]
+    out += ["| Campaign | Sessions | By channel (engaged) |", "| --- | --- | --- |"]
+    for c in campaigns[:15]:
+        channels = ", ".join(
+            f"{name} {v['sessions']} ({v['engaged_sessions']})"
+            for name, v in sorted(c["channels"].items(), key=lambda kv: -kv[1]["sessions"])
+        )
+        out.append(f"| `{c['campaign']}` | {_num(c['sessions'])} | {channels} |")
+    return out
+
+
+def render_signups(a: dict) -> list[str]:
+    """K5: the newsletter sign-ups, by channel and post, and the conversion at every step."""
+    s = a.get("signups")
+    if not s or not s["tracked"]:
+        return []
+    out = ["", "## Newsletter sign-ups", "", f"**{s['total']}** sign-ups, {_pct(s['change'])} vs the previous month."]
+    subscribers = s.get("subscribers")
+    if subscribers:
+        out[-1] += f" The newsletter's export: {subscribers['new']} new subscribers, {subscribers['total']} in all."
+    if s["channels"]:
+        out += ["", "| Channel | Sign-ups | Sessions | Rate |", "| --- | --- | --- | --- |"]
+        out += [
+            f"| {c['channel']} | {c['signups']} | {_num(c['sessions'])} | {_share(c['rate'])} |" for c in s["channels"]
+        ]
+    if s["posts"]:
+        out += ["", "| Page | Sign-ups | Views | Rate |", "| --- | --- | --- | --- |"]
+        out += [
+            f"| {('`' + p['slug'] + '`') if p['slug'] else p['page']} | {p['signups']} | {_num(p['views'])} | "
+            f"{_share(p['rate'])} |"
+            for p in s["posts"][:10]
+        ]
+    out += [
+        "",
+        "### The funnel",
+        "",
+        "| Step | Count | Of the step before | Of sessions |",
+        "| --- | --- | --- | --- |",
+    ]
+    for step in s["funnel"]:
+        if step["value"] is None:
+            continue
+        out.append(
+            f"| {step['step']} | {_num(step['value'])} | {_share(step['rate'])} | {_share(step['of_sessions'])} |"
+        )
+    out += ["", "Read to the end counts the scroll events (90% of a page): a reader may scroll more than one page."]
+    return out
+
+
+# ------------------------------------------------------------------------------------- subscribers
+
+
+# The column with the date a reader subscribed, in the order tried: Substack and most platforms (created_at),
+# Mailchimp (confirm_time, then optin_time: a double opt-in subscribes at the confirmation), Buttondown
+# (creation_date), then common names.
+DATE_COLUMNS = (
+    "created_at",
+    "confirm_time",
+    "optin_time",
+    "creation_date",
+    "created",
+    "subscription_date",
+    "subscribed_at",
+    "date_subscribed",
+    "signup_date",
+    "date",
+)
+
+
+def subscribers_path(profile: Profile) -> Path:
+    return profile.path_of("kpi.dir", ".montaigne/kpi") / SUBSCRIBERS_FILE
+
+
+def load_subscribers(profile: Profile) -> dict:
+    path = subscribers_path(profile)
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def import_subscribers(profile: Profile, export: Path) -> dict:
+    """
+    Count the newsletter's subscribers by month from the platform's export (a CSV with a date column).
+
+    Only the counts are kept, in <kpi.dir>/subscribers.json: never an address.
+
+    Args:
+        profile: The blog's profile
+        export: The CSV the newsletter platform exports (Substack: Settings → Subscribers → Export;
+            Buttondown: Subscribers → Export; Mailchimp: Audience → Export audience, the subscribed file)
+
+    Returns:
+        The counts by month: new subscribers, and the total at the end of the month; undated, the rows
+        without an ISO date (YYYY-MM-...) in the date column, left out of the counts
+    """
+    with open(export, encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        columns = {name.strip().lower().replace(" ", "_"): name for name in reader.fieldnames or []}
+        column = next((columns[c] for c in DATE_COLUMNS if c in columns), None)
+        if column is None:
+            raise KpiError(f"no date column in {export.name}: expected one of {', '.join(DATE_COLUMNS)}")
+        new: dict[str, int] = defaultdict(int)
+        undated = 0
+        for row in reader:
+            value = (row.get(column) or "").strip()
+            if len(value) >= 7 and value[:4].isdigit() and value[4] == "-":
+                new[value[:7]] += 1
+            else:
+                undated += 1
+    if not new:
+        raise KpiError(f"no dated row in {export.name}")
+    months, total, month = {}, 0, min(new)
+    last = max(new)
+    while month <= last:
+        total += new.get(month, 0)
+        months[month] = {"new": new.get(month, 0), "total": total}
+        month = shift(month, 1)
+    found = {"imported": date.today().isoformat(), "source": export.name, "months": months, "undated": undated}
+    path = subscribers_path(profile)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(found, indent=1), encoding="utf-8")
+    return found
 
 
 def store(profile: Profile, data: dict) -> Path:
@@ -1051,6 +1541,15 @@ def main() -> None:
                 data["index"] = result["summary"]
                 data["analysis"] = analyse(profile, data)
                 store(profile, data)
+            # The whole site's Core Web Vitals now (28 days of real users), kept with the last complete month too.
+            if month == last_complete_month() and "--no-speed" not in args and profile.get("blog.url"):
+                print("Reading the Core Web Vitals…", file=sys.stderr)
+                try:
+                    data["speed"] = pagespeed.origin_now(profile)
+                except pagespeed.PageSpeedError as e:
+                    data["speed"] = {"checked": date.today().isoformat(), "error": str(e)}
+                data["analysis"] = analyse(profile, data)
+                store(profile, data)
             if (date.today() - date.fromisoformat(period(month)[1])).days < 3:
                 data["analysis"]["notes"].append(
                     "Search Console needs two or three days to finalize a day's data: the last days may grow."
@@ -1076,6 +1575,19 @@ def main() -> None:
                 print(json.dumps({k: v for k, v in result.items() if k != "pages"}, indent=2, ensure_ascii=False))
             else:
                 print(render_index(result))
+        elif command == "subscribers":
+            files = [a for a in args[1:] if not a.startswith("--")]
+            if not files:
+                raise KpiError("give the newsletter's export: kpi.py subscribers <export.csv>")
+            found = import_subscribers(profile, Path(files[0]).expanduser())
+            months = found["months"]
+            last = max(months)
+            print(f"{months[last]['total']} subscribers at the end of {last}; by month (new, total):")
+            for month, counts in list(months.items())[-12:]:
+                print(f"- {month}: {counts['new']} new, {counts['total']} in all")
+            if found["undated"]:
+                print(f"{found['undated']} rows without an ISO date (YYYY-MM-...) were left out.")
+            print(f"Kept in {subscribers_path(profile)} (counts only, no address).")
         elif command == "dashboard":
             from kpi_dashboard import write_dashboard
 

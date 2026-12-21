@@ -2,9 +2,12 @@
 kpi_dashboard.py — the stored KPIs as one HTML page, kept with them in kpi.dir.
 
 kpi.py calls write_dashboard: the page shows the latest month against the one before (tiles), the
-months stored (one chart per measure), the index over time and the pages Google left out, the traffic
-sources, the posts, and what to do next. It is self-contained (no script or font from the web), so
-the author's figures never leave the machine; it follows the light or dark setting of the system.
+months stored (one chart per measure), the index over time and the pages Google left out, the reader's
+funnel (from search impressions to newsletter sign-ups), where the readers come from and the pages that
+sent them, the search funnel (position bands, visibility by category, pages that lose clicks), the
+speed of the site (Core Web Vitals, the slowest pages), the posts, and what to do next. It is
+self-contained (no script or font from the web), so the author's figures never leave the machine; it
+follows the light or dark setting of the system.
 """
 
 import html
@@ -14,6 +17,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pagespeed  # noqa: E402
 from montaigne_posts import kpi_months, page_key  # noqa: E402
 from montaigne_profile import Profile  # noqa: E402
 
@@ -78,6 +83,8 @@ code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .status.yes { color: var(--good); } .status.no { color: var(--bad); }
 .todo li { margin: 4px 0; }
 .note { color: var(--ink-2); font-size: 13px; }
+.cwv.good { color: var(--good); } .cwv.poor { color: var(--bad); } .cwv.ni { color: #b07800; }
+@media (prefers-color-scheme: dark) { .viz-root .cwv.ni { color: #e0a72e; } }
 #tip { position: fixed; pointer-events: none; z-index: 9; background: var(--surface); color: var(--ink);
   box-shadow: 0 0 0 1px var(--ring), 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px;
   font-size: 12px; white-space: pre; display: none; }
@@ -268,14 +275,14 @@ def index_chart(runs: list[dict]) -> str:
     return "".join(parts) + table
 
 
-def bar_list(rows: list[tuple[str, float]], unit: str = "") -> str:
-    """A ranked list as horizontal bars, the value at each bar's end."""
+def bar_list(rows: list[tuple[str, float]], unit: str = "", noun: str = "sessions", label_w: int = 110) -> str:
+    """A ranked list as horizontal bars, the value at each bar's end; noun names the value in the tooltip."""
     if not rows:
         return '<p class="empty">No data.</p>'
-    width, row_h, label_w, right = 480, 26, 110, 50
+    width, row_h, right = 480, 26, 70
     height = row_h * len(rows) + 4
     top_value = max(v for _, v in rows) or 1
-    parts = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Sessions by source">']
+    parts = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{esc(noun.capitalize())}">']
     for i, (name, value) in enumerate(rows):
         y = i * row_h + 4
         w = max(1.0, (width - label_w - right) * value / top_value)
@@ -290,7 +297,7 @@ def bar_list(rows: list[tuple[str, float]], unit: str = "") -> str:
         parts.append(f'<text x="{x0 + w + 6:.1f}" y="{y + bar / 2 + 4:.1f}">{compact(value)}{unit}</text>')
         parts.append(
             f'<rect class="hit" x="0" y="{y - 4}" width="{width}" height="{row_h}" tabindex="0" '
-            f'data-tip="{esc(f"{compact(value)} sessions{chr(10)}{name}")}"/>'
+            f'data-tip="{esc(f"{compact(value)}{unit} {noun}{chr(10)}{name}")}"/>'
         )
     parts.append(f'<line class="baseline" x1="{label_w}" x2="{label_w}" y1="0" y2="{height}"/>')
     parts.append("</svg>")
@@ -394,6 +401,28 @@ def write_dashboard(profile: Profile, index: dict, index_summary) -> Path:
                     absolute=True,
                 )
             )
+        if totals.get("signups") is not None:
+            tiles.append(
+                tile(
+                    "Newsletter sign-ups",
+                    compact(totals["signups"]),
+                    totals["signups"],
+                    previous.get("signups"),
+                    prev_label,
+                )
+            )
+        if totals.get("lcp_mobile") is not None:
+            tiles.append(
+                tile(
+                    "LCP, mobile, real users",
+                    f"{totals['lcp_mobile'] / 1000:.1f} <small>s</small>",
+                    totals["lcp_mobile"] / 1000,
+                    previous["lcp_mobile"] / 1000 if previous.get("lcp_mobile") else None,
+                    prev_label,
+                    lower_is_better=True,
+                    absolute=True,
+                )
+            )
     if summary:
         runs = index.get("runs", [])
         before = None
@@ -459,14 +488,32 @@ def write_dashboard(profile: Profile, index: dict, index_summary) -> Path:
         indexed = {m: series[m].get("indexed") for m in months}
         if any(v is not None for v in indexed.values()):
             body.append(column_chart("Indexed pages, at the month's check", months, indexed))
+        visibility = {m: _step(stored.get(m), "visibility") for m in months}
+        if any(v is not None for v in visibility.values()):
+            body.append(column_chart("Search visibility index", months, visibility))
+        signups = {m: series[m].get("signups") for m in months}
+        if any(v is not None for v in signups.values()):
+            body.append(column_chart("Newsletter sign-ups", months, signups))
         body.append("</div>")
 
-        # Sources and posts of the latest month.
+        # The latest month: what to do, the funnel, the sources, search, speed, the posts.
+        speed_store = pagespeed.load(profile)
         channels = [(c["channel"], c["sessions"]) for c in analysis.get("channels", []) if c["sessions"]]
         body.append(f"<h2>{month_label(latest, True)}</h2><div class='grid2'>")
-        body.append(f"<div class='card'><h3>Sessions by source</h3>{bar_list(channels[:10])}</div>")
-        todo = _todo(analysis, summary, index)
-        body.append(f"<div class='card'><h3>What to do</h3><ul class='todo'>{todo}</ul></div></div>")
+        todo = _todo(analysis, summary, index, speed_store)
+        body.append(f"<div class='card'><h3>What to do</h3><ul class='todo'>{todo}</ul></div>")
+        body.append(_funnel_card(analysis))
+        body.append("</div>")
+        body.append("<h2>Where the readers come from</h2><div class='grid2'>")
+        kinds = [
+            (s["kind"], s["sessions"]) for s in (analysis.get("traffic") or {}).get("sources", []) if s["sessions"]
+        ]
+        if kinds:
+            body.append(f"<div class='card'><h3>By kind</h3>{bar_list(kinds)}</div>")
+        body.append(f"<div class='card'><h3>By channel</h3>{bar_list(channels[:10])}</div></div>")
+        body.append(_referrers_card(analysis, base))
+        body += _search_section(analysis, base)
+        body += _speed_section(analysis, speed_store, base)
 
         posts = [p for p in analysis.get("posts", []) if p["views"] or p["impressions"]][:20]
         status = {page_key(u): p for u, p in index.get("urls", {}).items()}
@@ -520,7 +567,177 @@ def _months_between(first: str, last: str) -> int:
     return b - a + 1
 
 
-def _todo(analysis: dict, summary: dict | None, index: dict) -> str:
+def _step(month: dict | None, name: str):
+    """A step of a stored month's search funnel."""
+    for step in ((month or {}).get("analysis") or {}).get("search", {}).get("steps", []):
+        if step["step"] == name:
+            return step["value"]
+    return None
+
+
+def _share(value) -> str:
+    return "—" if value is None else f"{value:.1%}" if value < 0.1 else f"{value:.0%}"
+
+
+def _funnel_card(analysis: dict) -> str:
+    """The reader's funnel: from search impressions to sign-ups, each step with its share of the one before."""
+    steps = [s for s in (analysis.get("signups") or {}).get("funnel", []) if s["value"] is not None]
+    if not steps:
+        return ""
+    rows = "".join(
+        f"<tr><td>{esc(s['step'])}</td><td class='n'>{compact(s['value'])}</td>"
+        f"<td class='n'>{_share(s['rate']) if s['rate'] is not None else ''}</td>"
+        f"<td class='n'>{_share(s['of_sessions']) if s['of_sessions'] is not None else ''}</td></tr>"
+        for s in steps
+    )
+    reader = [(s["step"], s["value"]) for s in steps if s["of_sessions"] is not None]
+    return (
+        f"<div class='card'><h3>The reader's funnel</h3>{bar_list(reader, noun='', label_w=130)}"
+        "<table><tr><th>Step</th><th class='n'>Count</th><th class='n'>Of the step before</th>"
+        f"<th class='n'>Of sessions</th></tr>{rows}</table></div>"
+    )
+
+
+def _referrers_card(analysis: dict, base: str) -> str:
+    pages = (analysis.get("traffic") or {}).get("referring_pages", [])[:12]
+    if not pages:
+        return ""
+    rows = "".join(
+        f"<tr><td><a href='{esc(r['referrer'])}'>{esc(r['referrer'][:90])}</a></td>"
+        f"<td><a href='{esc(base + r['page'] + '/')}'>{esc(r['slug'] or r['page'])}</a></td>"
+        f"<td class='n'>{compact(r['views'])}</td></tr>"
+        for r in pages
+    )
+    return (
+        "<div class='card' style='margin-top:12px'><h3>Pages that sent readers</h3><table><tr><th>From</th>"
+        f"<th>To</th><th class='n'>Views</th></tr>{rows}</table></div>"
+    )
+
+
+def _search_section(analysis: dict, base: str) -> list[str]:
+    """The search funnel: steps, position bands, visibility by category, pages that lose clicks."""
+    search = analysis.get("search")
+    if not search or _step({"analysis": analysis}, "impressions") is None:
+        return []
+    labels = {
+        "indexed": "Pages indexed",
+        "queries": "Queries with impressions",
+        "pages ranking": "Pages with impressions",
+        "impressions": "Impressions",
+        "visibility": "Visibility index",
+        "ctr": "CTR",
+        "clicks": "Clicks",
+    }
+    rows = []
+    for s in search["steps"]:
+        if s["value"] is None:
+            continue
+        if s["step"] == "ctr":
+            value = f"{s['value']:.1%}" + (
+                f" <small>(expected {s['expected']:.1%})</small>" if s.get("expected") else ""
+            )
+            change = f"{(s['value'] - s['before']) * 100:+.1f} pt" if s["before"] is not None else "—"
+        elif s["step"] == "indexed":
+            value = f"{s['value']} of {s['of']}"
+            change = f"{s['value'] - s['before']:+d}" if s["before"] is not None else "—"
+        else:
+            value = compact(s["value"])
+            change = f"{s['change']:+d}%" if s.get("change") is not None else "—"
+        rows.append(f"<tr><td>{labels[s['step']]}</td><td class='n'>{value}</td><td class='n'>{change}</td></tr>")
+    out = [
+        "<h2>Search</h2><div class='grid2'>",
+        "<div class='card'><h3>The search funnel</h3><table><tr><th>Step</th><th class='n'>This month</th>"
+        f"<th class='n'>vs month before</th></tr>{''.join(rows)}</table></div>",
+        f"<div class='card'><h3>Queries by position</h3>"
+        f"{bar_list([(b['band'], b['queries']) for b in search['bands']], noun='queries')}</div>",
+    ]
+    categories = [(c["category"], c["visibility"]) for c in search["categories"] if c["visibility"]]
+    if categories:
+        out.append(
+            f"<div class='card'><h3>Visibility by category</h3>"
+            f"{bar_list(categories[:10], noun='visibility', label_w=150)}</div>"
+        )
+    readers = search["readers"]["now"]
+    if readers.get("sessions"):
+        out.append(
+            "<div class='card'><h3>The readers search brings</h3><table>"
+            f"<tr><td>Sessions</td><td class='n'>{compact(readers['sessions'])}</td></tr>"
+            f"<tr><td>Engagement time per session</td><td class='n'>{reading(readers['engagement_seconds'] or 0)}"
+            "</td></tr>"
+            f"<tr><td>Views per session</td><td class='n'>{compact(readers['views_per_session'])}</td></tr>"
+            f"<tr><td>Scrolls to the end per view</td><td class='n'>{_share(readers['scrolls_per_view'])}</td></tr>"
+            "</table></div>"
+        )
+    out.append("</div>")
+    if search["ctr_gaps"]:
+        rows = "".join(
+            f"<tr><td><a href='{esc(base + g['page'] + '/')}'>{esc(g['slug'] or g['page'])}</a></td>"
+            f"<td class='n'>{g['position']}</td><td class='n'>{g['ctr']:.1%}</td>"
+            f"<td class='n'>{g['expected_ctr']:.1%}</td><td class='n'>{g['lost_clicks']}</td></tr>"
+            for g in search["ctr_gaps"][:10]
+        )
+        out.append(
+            "<div class='card' style='margin-top:12px'><h3>Pages that lose clicks</h3><p class='note'>Their CTR is "
+            "under 60% of what their positions get on this blog: a title and a description that answer the "
+            "queries (<code>/montaigne:refresh</code>).</p><table><tr><th>Page</th><th class='n'>Position</th>"
+            "<th class='n'>CTR</th><th class='n'>Expected</th><th class='n'>Clicks lost</th></tr>"
+            f"{rows}</table></div>"
+        )
+    return out
+
+
+def _cwv(metric: str, value) -> str:
+    if value is None:
+        return "—"
+    shown = f"{value:.2f}" if metric == "cls" else f"{value / 1000:.1f} s" if value >= 1000 else f"{round(value)} ms"
+    cls = {"good": "good", "poor": "poor", "needs improvement": "ni"}.get(pagespeed.rating(metric, value) or "", "")
+    return f"<span class='cwv {cls}'>{shown}</span>"
+
+
+def _speed_section(analysis: dict, stored: dict, base: str) -> list[str]:
+    """The whole site's Core Web Vitals, and the slowest pages of the last PageSpeed sweep."""
+    origin = (analysis.get("speed") or {}).get("now") or {}
+    if not origin.get("mobile") and stored.get("origin"):
+        origin = stored["origin"][-1]
+    pages = pagespeed.analyse(stored)["pages"] if stored.get("pages") else []
+    if not any(origin.get(s) for s in pagespeed.STRATEGIES) and not pages:
+        return []
+    out = ["<h2>Speed</h2><div class='grid2'>"]
+    rows = "".join(
+        f"<tr><td>{s}</td>"
+        + "".join(f"<td class='n'>{_cwv(m, (origin.get(s) or {}).get(m))}</td>" for m in ("lcp_ms", "inp_ms", "cls"))
+        + "</tr>"
+        for s in pagespeed.STRATEGIES
+        if origin.get(s)
+    )
+    if rows:
+        out.append(
+            "<div class='card'><h3>Core Web Vitals, real users</h3><table><tr><th></th><th class='n'>LCP</th>"
+            f"<th class='n'>INP</th><th class='n'>CLS</th></tr>{rows}</table><p class='note'>The whole site, 75th "
+            "percentile of 28 days of Chrome users. Good: LCP up to 2.5 s, INP up to 200 ms, CLS up to 0.1.</p></div>"
+        )
+    if pages:
+        rows = ""
+        for item in pages[:10]:
+            mobile, desktop = item.get("mobile") or {}, item.get("desktop") or {}
+            lab = mobile.get("lab") or {}
+            rows += (
+                f"<tr><td><a href='{esc(item['url'])}'>{esc(page_key(item['url']))}</a></td>"
+                f"<td class='n'>{mobile.get('scores', {}).get('performance', '—')}</td>"
+                f"<td class='n'>{desktop.get('scores', {}).get('performance', '—')}</td>"
+                f"<td class='n'>{_cwv('lcp_ms', lab.get('lcp_ms'))}</td><td class='n'>{_cwv('cls', lab.get('cls'))}"
+                "</td></tr>"
+            )
+        out.append(
+            f"<div class='card'><h3>Slowest pages, last test {esc(pages[0]['date'][:10])}</h3><table><tr><th>Page</th>"
+            "<th class='n'>Mobile</th><th class='n'>Desktop</th><th class='n'>LCP</th><th class='n'>CLS</th></tr>"
+            f"{rows}</table></div>"
+        )
+    out.append("</div>")
+    return out
+
+
+def _todo(analysis: dict, summary: dict | None, index: dict, speed: dict | None = None) -> str:
     """The actions the figures call for, each with the skill that does it."""
     items = []
     if summary and summary["total"] > summary["indexed"]:
@@ -544,6 +761,24 @@ def _todo(analysis: dict, summary: dict | None, index: dict) -> str:
         items.append(
             f"<li>Close to page one: <code>{esc(s['slug'] or s['page'])}</code> (position {s['position']}): "
             "links from related posts and a refresh</li>"
+        )
+    for g in (analysis.get("search") or {}).get("ctr_gaps", [])[:3]:
+        items.append(
+            f"<li>Loses clicks: <code>{esc(g['slug'] or g['page'])}</code>, CTR {g['ctr']:.1%} where its positions "
+            f"get {g['expected_ctr']:.1%} → a title and description that answer the queries "
+            f"(<code>/montaigne:refresh</code>)</li>"
+        )
+    for r in pagespeed.regressions(speed or {"pages": {}})[:3]:
+        what = "performance" if r["what"] == "performance" else "real users' " + r["what"].split("_")[0].upper()
+        items.append(
+            f"<li>Slower: <code>{esc(page_key(r['url']))}</code> ({r['strategy']}), {what} "
+            f"{esc(r['from'])} → {esc(r['to'])}: the audit's page weight (<code>/montaigne:advisor</code>)</li>"
+        )
+    signups = analysis.get("signups") or {}
+    if signups.get("tracked") and not signups.get("total"):
+        items.append(
+            "<li>No newsletter sign-up recorded: the sign-up include on the subscribe form or link, and the event "
+            "marked as a key event in GA4 (platform guide)</li>"
         )
     promoted_nobody = sorted(
         {c for p in analysis.get("posts", []) for c, n in p.get("promoted_on", {}).items() if not n}

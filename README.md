@@ -44,8 +44,9 @@ What you get:
   is checked against its source; the built page gets an on-page SEO check (title, description,
   canonical, one H1, broken links, social tags, structured data). Then a prioritised fix list
   with line numbers and a score out of 100.
-- **A blog that does not age.** A monthly report from Google Analytics and Search Console, an
-  audit of every post (broken links, duplicates, orphan, stale and overlapping posts), and a
+- **A blog that does not age.** A monthly report from Google Analytics and Search Console, from
+  the first search impression to the newsletter sign-up, the speed of every page, an audit of
+  every post (broken links, duplicates, orphan, stale and overlapping posts, heavy pages), and a
   refresh that updates an old post's facts and links in your voice.
 - **An editorial calendar that knows the state of every post**, from idea to published, and on
   which channels each one is still missing.
@@ -126,7 +127,7 @@ all, and the skills also start on their own when a request matches them ("evalua
 <summary><b>Plan</b> (4 commands)</summary>
 <br>
 
-- <code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy; the blog audit (every post scored and checked, broken links, duplicates, orphan, stale and overlapping posts)
+- <code>/montaigne:advisor</code>: Strategic review, content gaps, direction, channel strategy; the blog audit (every post scored and checked, broken links, duplicates, orphan, stale and overlapping posts, the weight of every page)
 - <code>/montaigne:idea &lt;topic&gt;</code>: Evaluate an idea: approve, transform or reject, with a duplicate check
 - <code>/montaigne:planner &lt;topic&gt;</code>: Plan an approved idea: outline, front matter, series placement
 - <code>/montaigne:calendar</code>: The editorial calendar and what has been shared on each channel
@@ -158,7 +159,7 @@ all, and the skills also start on their own when a request matches them ("evalua
 <summary><b>Grow</b> (2 commands)</summary>
 <br>
 
-- <code>/montaigne:kpi</code>: Monthly KPIs from Google Analytics and Search Console: visits, sources, search, decaying posts, opportunities
+- <code>/montaigne:kpi</code>: Monthly KPIs from Google Analytics and Search Console: the traffic and search funnels, sources down to the page that sent each reader, tagged promotion links, newsletter sign-ups, decaying posts, opportunities; PageSpeed and Core Web Vitals; a dashboard
 - <code>/montaigne:refresh &lt;slug&gt;</code>: Update a published post: aged facts and versions, links, internal links, excerpt
 
 </details>
@@ -295,8 +296,9 @@ own accounts.
 <summary><b>What is coming next?</b></summary>
 <br>
 
-Tests and continuous integration for the scripts; then PageSpeed and Core Web Vitals, and the reader's
-funnel in the KPIs, from the first visit to the newsletter sign-up. See the [roadmap](docs/roadmap.md).
+The approved phases are done: the scripts are tested on every push, and the KPIs follow the reader
+from the first search impression to the newsletter sign-up, with the speed of every page. Translated
+posts linked with `hreflang` wait for a decision. See the [roadmap](docs/roadmap.md).
 
 </details>
 

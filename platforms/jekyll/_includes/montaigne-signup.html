@@ -1,0 +1,62 @@
+{%- comment -%}
+  Montaigne: counts newsletter sign-ups in Google Analytics 4, the end of the reader's funnel
+  that the kpi skill reports by channel and by post.
+
+  Include it once in the layout, before the closing body tag, with the newsletter's address:
+    include montaigne-signup.html url="https://yourblog.substack.com"
+  (the url can also come from _config.yml: montaigne: newsletter_url: ...).
+
+  It sends the event newsletter_signup (event="..." for another name, the same as kpi.signup_event):
+  - when a form inside an element marked data-newsletter is submitted (method: form);
+  - when a link inside an element marked data-newsletter is clicked, or a link to the newsletter's
+    subscribe page (method: link). The subscribe page is the address followed by /subscribe
+    (Substack); subscribe="/path" sets another path, and subscribe="" makes the address itself the
+    subscribe page (Buttondown, a Mailchimp eepurl.com link). In _config.yml: montaigne:
+    newsletter_subscribe: ...
+  A sign-up form embedded as an iframe (Substack's embed) cannot be seen from the page: use a
+  form or a link. Then mark the event as a key event in GA4: Admin, Events, newsletter_signup.
+  Works with gtag.js and with Google Tag Manager (a dataLayer event).
+  The settings travel as data- attributes of the script tag, so the script itself is plain JavaScript.
+{%- endcomment -%}
+{%- assign montaigne_signup_url = include.url | default: site.montaigne.newsletter_url | default: "" -%}
+{%- assign montaigne_signup_event = include.event | default: site.montaigne.signup_event | default: "newsletter_signup" -%}
+{%- if include.subscribe != nil -%}
+  {%- assign montaigne_signup_path = include.subscribe -%}
+{%- elsif site.montaigne.newsletter_subscribe != nil -%}
+  {%- assign montaigne_signup_path = site.montaigne.newsletter_subscribe -%}
+{%- else -%}
+  {%- assign montaigne_signup_path = "/subscribe" -%}
+{%- endif -%}
+<script data-montaigne-signup data-event="{{ montaigne_signup_event | escape }}" data-newsletter="{{ montaigne_signup_url | escape }}" data-subscribe="{{ montaigne_signup_path | escape }}">
+(function () {
+  var self = document.currentScript || document.querySelector('script[data-montaigne-signup]');
+  if (!self) return;
+  var name = self.getAttribute('data-event') || 'newsletter_signup';
+  var newsletter = clean(self.getAttribute('data-newsletter') || '');
+  var subscribe = newsletter ? clean(newsletter + (self.getAttribute('data-subscribe') || '')) : '';
+
+  // The address without anchor, query and trailing slashes: ?utm_source=... still counts.
+  function clean(href) {
+    return String(href).split('#')[0].split('?')[0].replace(/\/+$/, '');
+  }
+  function send(method, target) {
+    var params = { method: method, newsletter: target || newsletter, transport_type: 'beacon' };
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', name, params);
+    } else {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(Object.assign({ event: name }, params));
+    }
+  }
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form && form.closest && form.closest('[data-newsletter]')) send('form', form.action);
+  }, true);
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    var marked = link.closest('[data-newsletter]');
+    if (marked || (subscribe && clean(link.href) === subscribe)) send('link', link.href);
+  }, true);
+})();
+</script>

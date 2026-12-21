@@ -266,8 +266,11 @@ guide's "Publishing a draft":
    add the post to a page that lists the posts or the books).
 6. Set the roadmap entry to `status: published`.
 7. Tell the user: where the post is, that it goes live after the site is built and deployed
-   (commit and push when they ask), and the next steps: `/montaigne:medium-mirror <slug>` when
-   mirroring on Medium is on, and `/montaigne:social <slug>`.
+   (commit and push when they ask), and the next steps: once it is live, a PageSpeed Insights
+   test of the page, mobile and desktop
+   (`uv run ${CLAUDE_PLUGIN_ROOT}/skills/kpi/scripts/pagespeed.py <slug>`: the API needs the
+   public URL, so a draft cannot be tested); `/montaigne:medium-mirror <slug>` when mirroring on
+   Medium is on; and `/montaigne:social <slug>`, whose links are tagged for each channel.
 
 ## Rules
 

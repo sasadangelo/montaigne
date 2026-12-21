@@ -160,7 +160,11 @@ Read the section "Optional Jekyll plugins shipped with Montaigne" of the platfor
   `${CLAUDE_PLUGIN_ROOT}/platforms/jekyll/_plugins/medium_edition.rb` to the blog's `_plugins/`.
 - **SVG hero images and at least one social channel enabled:** offer `social_image.rb` too (it
   needs `medium_edition.rb`).
-- For either, check how the site is built. Custom plugins do not run in the classic GitHub
+- **A newsletter** (Substack enabled, or a subscribe form on the blog) **and a GA4 property:**
+  offer the sign-up include, `${CLAUDE_PLUGIN_ROOT}/platforms/jekyll/_includes/montaigne-signup.html`,
+  as the kpi skill's Step 7 describes: it counts the sign-ups, the end of the reader's funnel.
+  It is an include, not a plugin: it works in the classic GitHub Pages build too.
+- For either plugin, check how the site is built. Custom plugins do not run in the classic GitHub
   Pages build: the blog needs its own workflow. Show the workflow steps from the platform guide
   and offer to add them. Never overwrite a file in `_plugins/` that already exists: compare it
   and tell the user.

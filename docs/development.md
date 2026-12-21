@@ -58,6 +58,7 @@ montaigne/
 ├── scripts/
 │   ├── montaigne_profile.py # shared: finds and reads the blog's profile
 │   └── montaigne_posts.py   # shared: posts, front matter, prose, links, URLs, fetching
+├── tests/                   # pytest: the scripts on a fixture blog, Google faked, no network
 ├── references/              # shared material every skill reads
 │   ├── profile.md           # how a skill loads the profile
 │   └── roadmap.md           # the roadmap's data model
@@ -189,6 +190,7 @@ TopicIndex(posts, stopwords(language))    # TF-IDF closeness of posts: internal 
 dated_mentions(post, language)            # versions, years and "currently": passages that may have aged
 last_updated(profile, post)               # the platform.modified_key date, else the post's date
 load_kpi(profile)                         # the latest month the kpi skill stored; post_key() matches its pages
+tagged_url(url, "twitter", post.slug)     # a link with utm_source, utm_medium and utm_campaign for a channel
 ```
 
 It knows code blocks (fenced, and Liquid `highlight` blocks), the Jekyll link forms (the
@@ -203,10 +205,13 @@ The scripts that check posts and the blog:
 | `skills/review/scripts/seo_check.py` | the built page (`_site/`) or the live URL | on-page SEO, broken links, social tags, JSON-LD |
 | `skills/review/scripts/fact_check.py` | the post and the sources it cites | claims, evidence passages, suggested verdicts |
 | `skills/writer/scripts/internal_links.py` | the post and the published posts | links to add, both ways |
-| `skills/advisor/scripts/audit.py` | every published post and the built site | the checks above for every post, broken links, duplicates, orphan, stale and decaying posts |
+| `skills/advisor/scripts/audit.py` | every published post and the built site | the checks above for every post, broken links, duplicates, orphan, stale and decaying posts, page weight |
+| `skills/advisor/scripts/weight.py` | the built site's files (called by the audit) | each page's weight at first load, heavy images, lazy-loading, missing sizes, embeds |
 | `skills/advisor/scripts/overlap.py` | the published posts, the stored KPIs | pairs that overlap: merge, set apart or link |
 | `skills/refresh/scripts/refresh.py` | a published post, the stored KPIs | aged passages, broken links, new internal links, queries, excerpt |
-| `skills/kpi/scripts/kpi.py` | the GA4 Data API, the Search Console API | `<kpi.dir>/YYYY-MM.json` and a monthly report |
+| `skills/kpi/scripts/kpi.py` | the GA4 Data API, the Search Console API | `<kpi.dir>/YYYY-MM.json` and a monthly report; the dashboard (`kpi_dashboard.py`); the funnels (`funnel.py`) |
+| `skills/kpi/scripts/pagespeed.py` | PageSpeed Insights on the live pages | `<kpi.dir>/pagespeed.json`: scores, lab and field metrics, each page's history |
+| `skills/social/scripts/utm.py` | the post and the enabled channels | the post's link tagged for each channel |
 
 They print Markdown for the skill to read, or JSON with `--json`.
 
@@ -242,9 +247,25 @@ uvx ruff check --fix .
 
 - `claude plugin validate .` checks the manifests and paths.
 - `uvx ruff format --check .` and `uvx ruff check .` must pass.
-- Scripts: run them on a test blog with a profile (for example a copy of a real blog in a
-  temporary folder), with `--check` or `--html` options where they exist, which do not open a
-  browser or touch the clipboard.
+- The scripts have tests in `tests/`, run with pytest:
+
+  ```shell
+  uvx --with-requirements tests/requirements.txt pytest
+  ```
+
+  `tests/requirements.txt` lists what the scripts import: keep it in step with their inline
+  dependencies. The tests never touch the network or a real blog: `conftest.py` writes a small
+  Jekyll blog with a profile in a temporary folder (the `blog` fixture) and refuses every network
+  connection; `sites.py` writes its built site (`write_site`), with real PNG images; `fakes.py`
+  answers for Google's APIs (`FakeGoogle`), so `kpi.py` runs on canned rows. A check that fetches
+  pages runs with its offline option, or with a fake. `test_signup.py` runs the sign-up include's
+  script in Node with a minimal DOM, and is skipped where Node is missing (GitHub's runners have
+  it); keep Liquid out of the include's script, in the script tag's `data-` attributes.
+- GitHub Actions runs ruff and the tests on every push and pull request
+  (`.github/workflows/tests.yml`), on Python 3.10 and the latest.
+- Scripts on a real blog: run them on a test blog with a profile (for example a copy of a real
+  blog in a temporary folder), with `--check` or `--html` options where they exist, which do not
+  open a browser or touch the clipboard.
 - Skills: run the pipeline on a test post in a real blog, and on a blog without a profile to
   check that every skill sends the user to the onboarding.
 

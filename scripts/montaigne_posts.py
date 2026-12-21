@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 import yaml
 from montaigne_profile import Profile
 
@@ -292,6 +292,38 @@ def post_path(profile: Profile, post: Post) -> str:
 def post_url(profile: Profile, post: Post) -> str:
     """The public URL of a post: blog.url followed by its path."""
     return str(profile.get("blog.url", "")).rstrip("/") + post_path(profile, post)
+
+
+# The utm_medium of each channel's links, so GA4 puts their readers in the right channel group.
+UTM_MEDIUM = {
+    "twitter": "social",
+    "linkedin": "social",
+    "facebook": "social",
+    "instagram": "social",
+    "mastodon": "social",
+    "bluesky": "social",
+    "substack": "email",
+    "newsletter": "email",
+    "medium": "referral",
+}
+
+
+def tagged_url(url: str, channel: str, campaign: str) -> str:
+    """
+    A link to the blog tagged for the channel that shares it, so its readers are counted there and not as direct.
+
+    Args:
+        url: The post's URL (a query and an anchor are kept)
+        channel: The channel's name in the profile: utm_source
+        campaign: The post's slug: utm_campaign
+
+    Returns:
+        The URL with utm_source, utm_medium (social, email or referral) and utm_campaign
+    """
+    parts = urlparse(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not k.startswith("utm_")]
+    query += [("utm_source", channel), ("utm_medium", UTM_MEDIUM.get(channel, "referral")), ("utm_campaign", campaign)]
+    return urlunparse(parts._replace(query=urlencode(query)))
 
 
 def site_base_path(profile: Profile) -> str:

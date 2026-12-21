@@ -14,7 +14,9 @@ on-page SEO check (seo_check.py, on the built page). Then, across the whole buil
 - duplicate <title>s and meta descriptions among the indexable pages;
 - orphan posts: no other post and no page of the site links to them in its text;
 - stale posts: not updated for --stale-months (default 24), with the passages that may have aged;
-- decaying posts, when the kpi skill has stored monthly figures.
+- decaying posts, when the kpi skill has stored monthly figures;
+- the weight of every page (weight.py): images too heavy, in an old format or larger than shown, without width
+  and height, a lazy-loaded hero, images below it loaded at once, embeds, and the page's total.
 
 Findings that repeat on most posts come from the theme or the configuration: they are reported once,
 as site fixes. Build the site first, with production URLs:
@@ -40,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "review" / "scripts"))
 import score  # noqa: E402
 import seo_check  # noqa: E402
+import weight  # noqa: E402
 from montaigne_posts import (  # noqa: E402
     Post,
     dated_mentions,
@@ -99,6 +102,7 @@ class Report:
     orphans: list[dict[str, str]] = field(default_factory=list)
     stale: list[dict[str, object]] = field(default_factory=list)
     decaying: list[dict[str, object]] = field(default_factory=list)
+    weight: dict[str, object] = field(default_factory=dict)  # pages heaviest first, and the theme's findings
     notes: list[str] = field(default_factory=list)
 
 
@@ -181,11 +185,13 @@ def crawl(profile: Profile, site: Path, offline: bool, report: Report) -> None:
     titles: dict[str, list[str]] = defaultdict(list)
     descriptions: dict[str, list[str]] = defaultdict(list)
     pages = sorted(site.rglob("*.html"))
+    weighed: list[tuple[Path, str]] = []
     for file in pages:
         url = page_url(profile, site, file)
         markup = file.read_text(encoding="utf-8", errors="replace")
         if re.search(r'http-equiv=["\']refresh', markup[:3000], re.I):
             continue  # a redirect page
+        weighed.append((file, url))
         root, _ = seo_check.parse(markup)
         canonical = next((n.get("href") for n in root.find_all("link") if "canonical" in n.get("rel").lower()), "")
         robots = " ".join(n.get("content") for n in root.find_all("meta") if n.get("name").lower() == "robots")
@@ -238,6 +244,14 @@ def crawl(profile: Profile, site: Path, offline: bool, report: Report) -> None:
         "to_check_by_hand": sorted(u for u, r in results.items() if r.verdict in ("blocked", "unverified")),
     }
     report.broken_links.sort(key=lambda b: (b.kind != "internal", -len(b.pages)))
+    blog_url = str(profile.get("blog.url", "")).rstrip("/")
+    heroes = {
+        blog_url + post_path(profile, post): str(post.front_matter.get("image") or "").rsplit("/", 1)[-1]
+        for post in published_posts(profile)
+    }
+    width = int(profile.get("illustrations.width") or 0)
+    weights = weight.check_site(site, weighed, blog_url, width, seo_check.parse, seo_check.article_region, heroes)
+    report.weight = asdict(weights)
     report.duplicate_titles = _duplicates(titles)
     report.duplicate_descriptions = _duplicates(descriptions)
     paginated = sum(
@@ -462,6 +476,7 @@ def render(report: Report, stale_months: int) -> str:
         )
         issues = "<br>".join(t.replace("|", "/") for t in p.top) or "—"
         out.append(f"| `{p.slug}` | {md} | {page} | {p.points_lost} | {p.readability or '—'} | {issues} |")
+    out += render_weight(report.weight)
     out += [
         "",
         "## Orphan posts",
@@ -500,6 +515,89 @@ def render(report: Report, stale_months: int) -> str:
             for d in report.decaying
         ]
     return "\n".join(out)
+
+
+def render_weight(found: dict, limit: int = 15) -> list[str]:
+    """The page weight section: the theme's findings once, the images to make lighter, the heaviest pages."""
+    if not found:
+        return []
+    pages = found.get("pages", [])
+    out = ["", "## Page weight", ""]
+    if pages:
+        sizes = sorted(p["total"] for p in pages)
+        out.append(
+            f"{len(pages)} pages weighed as files of the build, at first load (lazy images apart): median "
+            f"{weight._kb(sizes[len(sizes) // 2])}, heaviest {weight._kb(sizes[-1])}."
+            + (f" {found['skipped']} noindex pages left out." if found.get("skipped") else "")
+            + " PageSpeed Insights measures the live pages (`/montaigne:kpi`, Step 6)."
+        )
+    if found.get("site_wide"):
+        out += ["", "From the theme (fix once):", ""]
+        out += [
+            f"- {_icon(s['severity'])} **{s['check']}**: {s['detail']} — on {s['pages']} pages"
+            for s in found["site_wide"]
+        ]
+    images = found.get("images", [])
+    if images:
+        out += [
+            "",
+            f"Images to make lighter ({len(images)}), the most bytes served first (weight × pages): each fix helps "
+            "every page that shows it.",
+            "",
+            "| Image | Weight | Size | Pages | What to do |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for i in images[:limit]:
+            size = f"{i['size'][0]}×{i['size'][1]}" if i.get("size") else "—"
+            todo = "<br>".join(f"{_icon(f['severity'])} {f['check']}" for f in i["findings"])
+            out.append(f"| {i['path']} | {weight._kb(i['bytes'])} | {size} | {i['pages']} | {todo} |")
+        if len(images) > limit:
+            out.append(f"| … {len(images) - limit} more (`--json`) | | | | |")
+    heavy = _lists_folded([p for p in pages if p["findings"]])[:limit]
+    if heavy:
+        out += ["", "| Page | At first load | Images | What weighs |", "| --- | --- | --- | --- |"]
+        rank = {"important": 0, "minor": 1}
+        for p in heavy:
+            issues = sorted(p["findings"], key=lambda f: rank.get(f["severity"], 2))
+            shown = "<br>".join(
+                f"{_icon(f['severity'])} {f['check']}: {f['detail']}".replace("|", "/") for f in issues[:4]
+            )
+            more = f"<br>… {len(issues) - 4} more" if len(issues) > 4 else ""
+            path = urlparse(p["url"]).path or "/"
+            if p.get("same_list"):
+                path += f" (and {p['same_list']} more pages of {_list_of(path)})"
+            out.append(f"| {path} | {weight._kb(p['total'])} | {p['images']} | {shown}{more} |")
+    elif pages and not images:
+        out += ["", "Nothing to make lighter."]
+    return out
+
+
+PAGINATED = re.compile(r"page/?\d+/?$")
+
+
+def _list_of(path: str) -> str:
+    """The list a page belongs to: /blog/ for /blog/page/3/; the page itself when it is not paginated."""
+    return PAGINATED.sub("", path) or "/"
+
+
+def _lists_folded(pages: list[dict]) -> list[dict]:
+    """
+    The pages, with the pages of one paginated list (/blog/, /blog/page/2/…) as one row, its heaviest: the same
+    template, the same fix.
+    """
+    rows, by_list = [], {}
+    for page in pages:
+        path = urlparse(page["url"]).path or "/"
+        if not PAGINATED.search(path):
+            rows.append(page)
+            continue
+        key = _list_of(path)
+        if key in by_list:
+            by_list[key]["same_list"] += 1
+        else:
+            by_list[key] = {**page, "same_list": 0}
+            rows.append(by_list[key])
+    return rows
 
 
 def _change(percent: object) -> str:

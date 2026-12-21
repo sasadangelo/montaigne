@@ -20,6 +20,19 @@ The post's URL is `<blog.url>` followed by the profile's `platform.permalink` re
 post (the platform guide's "Post URL" section explains how). Write each channel's text in
 `blog.language`.
 
+Every link to the post is **tagged for its channel**, so the readers it brings are counted on
+that channel and not as direct traffic (apps often send no referrer): `utm_source` is the
+channel, `utm_medium` is `social` (`email` for Substack), `utm_campaign` is the post's slug. Get
+the links once:
+
+```shell
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/social/scripts/utm.py <slug>
+```
+
+and use each channel's own link in its text, in its helper's `--url` and in the first comment.
+X counts every link as 23 characters, tags or not. The kpi skill reports the readers of each
+tagged link by post and channel.
+
 ## Step 1 — Load the source post
 
 Read the post from the posts folder. Extract: title, excerpt, the key sections (headings and
@@ -144,7 +157,7 @@ they create one from the dashboard: the body is still on the clipboard. Suggest 
 image (as PNG) as the cover.
 
 **LinkedIn:** copies the post and opens the composer; the user pastes and posts, then adds the
-article's URL as the first comment (give it to them).
+article's LinkedIn link (from `utm.py`) as the first comment (give it to them).
 
 ```shell
 uv run ${CLAUDE_PLUGIN_ROOT}/skills/social/scripts/share.py linkedin --open <<'EOF'
@@ -156,13 +169,13 @@ EOF
 link preview; the user pastes the text in the dialog and shares.
 
 ```shell
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/social/scripts/share.py facebook --url <blog.url>/<slug>/ --open <<'EOF'
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/social/scripts/share.py facebook --url <the post's facebook link> --open <<'EOF'
 <post text>
 EOF
 ```
 
 **Instagram:** copies the caption; the user posts from the Instagram app with the suggested
-image.
+image, and puts the post's Instagram link in the bio.
 
 ```shell
 uv run ${CLAUDE_PLUGIN_ROOT}/skills/social/scripts/share.py instagram <<'EOF'

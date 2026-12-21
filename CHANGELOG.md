@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+- **Tests and CI.** The scripts have pytest tests in `tests/`: a small Jekyll blog with a profile
+  written in a temporary folder, its built site with real images, Google's APIs faked, and every
+  network connection refused. GitHub Actions runs ruff and the tests on every push and pull
+  request, on Python 3.10 and the latest: `uvx --with-requirements tests/requirements.txt pytest`.
+- **Page weight in the audit.** `advisor/scripts/weight.py` weighs every indexable page of the
+  build, as files: what it loads at first (HTML, styles, scripts, the images not lazy-loaded),
+  images too heavy or in PNG and JPEG where WebP or AVIF would do (once, with the pages that show
+  them), a lazy-loaded hero, images below it loaded at once, images without width and height,
+  images more than 2.5 times wider than shown, embeds. Image sizes are read from the files'
+  headers: no image library. The hero is the post's own image, not an avatar before it. An image
+  the stylesheet sizes by its class, or one already shown higher on the page, is not reported, and
+  the pages of a paginated list (`/blog/page/2/`…) are one row.
+- **PageSpeed Insights.** `kpi/scripts/pagespeed.py` tests the live pages, mobile and desktop, in
+  parallel: every page of the sitemap, one per template (`--quick`), or one post after its
+  deploy. It keeps the Lighthouse scores and lab metrics, the Core Web Vitals of real users (the
+  page's and the whole site's), what slows the pages, and each page's history, so the next run
+  reports what got slower. It signs in with the same Google credentials as GA4 and Search Console
+  (enable the PageSpeed Insights API, then `kpi.py auth` once more: Montaigne now asks for the
+  `openid` permission too); an API key, kept outside the repository, works as well. The time a fix
+  would save is read from Lighthouse 13's insights too, and a fix that saves bytes says how many.
+- **Core Web Vitals every month.** `kpi.py fetch` keeps the whole site's LCP, INP and CLS with the
+  last complete month (`--no-speed` skips it); the report and the dashboard show them.
+- **The traffic funnel.** The report and the dashboard show the month at a glance against the
+  month before (users new and returning, engaged sessions, engagement time, views per session,
+  scrolls to the end), the readers by kind of source, the referrers, and the pages of other sites
+  that sent them, with the post each landed on.
+- **The search funnel.** Each step against the month before: pages indexed, queries and pages
+  with impressions, impressions, a visibility index (impressions times the CTR expected at their
+  position), CTR against the expected one, clicks; queries, pages and impressions by position
+  band; the visibility of each category; the pages whose CTR is far under their positions'; and
+  how the readers search brings read. The expected CTR comes from the blog's own data where it has
+  enough.
+- **Tagged promotion links.** `social/scripts/utm.py` gives the post's link for each channel with
+  `utm_source`, `utm_medium` and `utm_campaign` (the post's slug); the social skill uses them, and
+  the Medium edition tags its links back to the blog (copy `medium_edition.rb` again). The report
+  counts the readers of each campaign by channel, and a promoted post's channel by them.
+- **Newsletter sign-ups.** The include `platforms/jekyll/_includes/montaigne-signup.html` sends a
+  GA4 event when a reader signs up from a form or a subscribe link; the report counts the
+  sign-ups by channel and post, with the conversion at every step from search impressions to
+  sign-ups. `subscribe="…"` sets the newsletter's subscribe path (`/subscribe` for Substack;
+  `subscribe=""` for Buttondown or a Mailchimp link). `kpi.py subscribers <export.csv>` keeps the
+  newsletter's subscribers by month from the export of Substack, Buttondown or Mailchimp, counts
+  only. New profile settings: `kpi.pagespeed_key`,
+  `kpi.signup_event`.
+- In the report's posts table, a promoted channel is shown once, with the readers its tagged
+  links brought when they are more than those who landed on the post.
 - **Index tracking.** `kpi.py index [--pending]` inspects every page of the live sitemap with
   Search Console's URL Inspection API (read-only): indexed or not, the reason, the last crawl and
   the canonical Google chose. Each check is kept in `<kpi.dir>/index.json` with every page's

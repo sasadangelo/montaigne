@@ -152,9 +152,46 @@ X, Substack, LinkedIn and Facebook do not show SVG images in link previews. For 
 Needs `medium_edition.rb` (it reuses its converter) and `rsvg-convert`. Recommended whenever the
 illustrator draws SVG heroes and any social channel is enabled.
 
+## The sign-up include shipped with Montaigne
+
+`platforms/jekyll/_includes/montaigne-signup.html` sends the GA4 event `newsletter_signup` when a
+reader submits a form inside an element marked `data-newsletter`, or clicks a link to the
+newsletter's subscribe page (or inside `data-newsletter`). Copy it to the blog's `_includes/` and
+include it once in the layout, before `</body>`:
+
+```liquid
+{% include montaigne-signup.html url="https://yourblog.substack.com" %}
+```
+
+`url` can also come from `_config.yml` (`montaigne: newsletter_url:`), and `event="…"` names
+another event (then set `kpi.signup_event` to the same). The subscribe page is the address
+followed by `/subscribe` (Substack); `subscribe="…"` gives another path, and `subscribe=""` makes the
+address itself the subscribe page (Buttondown, a Mailchimp `eepurl.com` link); in `_config.yml`,
+`montaigne: newsletter_subscribe:`. The settings travel as `data-` attributes of the script tag, so
+the script is plain JavaScript. It works with gtag.js and with Google Tag
+Manager, and in the classic GitHub Pages build (it is not a plugin). The kpi skill (Step 7)
+reports the sign-ups by channel and by post.
+
+## Images and page speed
+
+The blog audit weighs every page of the build (`advisor/scripts/weight.py`). What it most often
+finds on a Jekyll blog:
+
+- **Images below the first screen loaded at once.** kramdown writes `<img>` without `loading`:
+  add `loading="lazy"` to the images after the hero, in the Markdown
+  (`![alt](src){: loading="lazy"}`) or for every post in the layout; never on the hero image,
+  which is the Largest Contentful Paint.
+- **Images without width and height**, so the page jumps while they load (CLS): add them in the
+  attribute list (`{: width="760" height="400"}`), as `platform.image_attributes` does for the hero.
+- **PNG and JPEG images of hundreds of KB:** WebP or AVIF weighs a third (`cwebp`,
+  `magick in.png out.webp`); SVG for diagrams.
+- **Images much wider than shown** (more than 2.5 times): resize them to twice the width they are
+  shown at.
+
 ## Checks after a deploy
 
 ```shell
 curl -s -o /dev/null -w "%{http_code}\n" <blog.url>/<slug>/
 curl -s <blog.url>/<slug>/ | grep -oE '(og|twitter):image" content="[^"]*"'
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/kpi/scripts/pagespeed.py <slug>   # PageSpeed Insights, mobile and desktop
 ```

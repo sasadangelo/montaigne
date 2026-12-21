@@ -71,11 +71,12 @@ and moves to the [changelog](https://github.com/sasadangelo/montaigne/blob/main/
 
 ### Phase 4: robustness
 
-- **Q1. Tests and CI** for the scripts.
+- ✅ **Q1. Tests and CI** for the scripts: pytest on a fixture blog with Google faked and no network, and
+  GitHub Actions running ruff and the tests on every push.
 
 ### Phase 5: performance and the reader's funnel
 
-- **P1. PageSpeed and Core Web Vitals.** Every page, because what slows a page down is often its
+- ✅ **P1. PageSpeed and Core Web Vitals.** Every page, because what slows a page down is often its
   own: the layout is shared, the images and embeds are not.
   - *Every page, locally:* the audit reads every page of the built site and checks what makes it
     heavy: each image's weight and format (PNG or JPEG where WebP or AVIF would do), its real size
@@ -91,23 +92,23 @@ and moves to the [changelog](https://github.com/sasadangelo/montaigne/blob/main/
     see a regression even on pages with too little traffic for their own data.
   - An API key (for the quota of a full sweep) stays outside the repository, like the Google
     credentials.
-- **K2. The traffic funnel.** The month at a glance in the KPI report and the dashboard: sessions,
+- ✅ **K2. The traffic funnel.** The month at a glance in the KPI report and the dashboard: sessions,
   views, users (new and returning), engaged sessions, engagement time, views per session, scrolls
   to the end. Then where the readers come from: direct (its volume), referral (volume by source,
   then the page that sent each click, from GA4's page referrer, and the post it landed on: every
   Medium article that brings readers, for example), and search from Google.
-- **K3. The search funnel.** Each step against the month before: pages indexed against the
+- ✅ **K3. The search funnel.** Each step against the month before: pages indexed against the
   sitemap; ranking as a distribution of queries, pages and impressions by position band (top 3,
   4–10, 11–20, 21–50, beyond), with a visibility index (impressions weighted by the CTR expected at
   each position) for the whole blog and for each category, to show which area grows and where to
   work; impressions; CTR against the CTR expected at the page's position, built from the blog's own
   data, so the pages whose title or description lose clicks go to `refresh`; clicks; and the
   interest of the readers search brings (engagement time, scrolls, views per session).
-- **K4. Tagged promotion links.** The `social` skill, the Medium mirror and the newsletter add UTM
+- ✅ **K4. Tagged promotion links.** The `social` skill, the Medium mirror and the newsletter add UTM
   parameters (`utm_source`, `utm_medium`, `utm_campaign` = the post's slug) to the links they
   prepare, so the readers they bring are counted on their channel instead of in direct traffic,
   and the funnel can tell which promotion works.
-- **K5. Newsletter sign-ups, the end of the funnel.** A sign-up event on the blog (a Jekyll
+- ✅ **K5. Newsletter sign-ups, the end of the funnel.** A sign-up event on the blog (a Jekyll
   include on the subscribe form or link, marked as a key event in GA4), reported by source and by
   post: which channels and which posts bring subscribers, and the conversion rate at every step
   of the funnel. Optionally, the subscriber count from the newsletter platform's export.

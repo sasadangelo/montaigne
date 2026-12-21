@@ -36,6 +36,11 @@ The page is built for Medium's importer, whose limits were found by testing in D
 | Follows `<link rel="canonical">` and takes the images from there | No canonical link; the page is `noindex` instead |
 | Caches every URL it has imported | Add a query string (`?r=…`) to import again |
 
+The links back to the blog are made absolute and tagged (`utm_source=medium`,
+`utm_medium=referral`, `utm_campaign=<slug>`), so the readers the Medium story sends are counted
+on Medium in the kpi skill's report, by post. A copy of `medium_edition.rb` older than this needs
+the plugin copied again to tag them.
+
 What no markup can fix, so it stays manual in the Medium draft: an empty line after each heading,
 two empty lines after each quote, an empty code block after each code block, and the canonical link.
 Do not spend time testing new markup variants for these.
