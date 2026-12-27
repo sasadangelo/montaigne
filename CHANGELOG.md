@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 — 2026-12-27
 
 - **Videos from posts.** `/montaigne:video <slug> [slug…]` turns one or more published posts into
   a long explainer for YouTube (16:9, with chapters and a subtitle file) and a vertical short
