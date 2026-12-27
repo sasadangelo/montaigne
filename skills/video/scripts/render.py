@@ -157,7 +157,7 @@ class Painter:
         size: tuple[int, int] | None = None,
     ):
         self.width, self.height = size or version.format["size"]
-        self.surface = video_kit.skia.Surface(self.width, self.height)
+        self.surface = video_kit.surface(self.width, self.height)
         self.theme = video_kit.Theme.from_profile(profile)
         self.root = profile.root
         self.version = version
@@ -377,7 +377,7 @@ def thumbnail(
 ) -> Path:
     """A thumbnail, a JPEG: scenes.py's THUMBNAIL for the version (sizes times f.u, as in a scene), or the title."""
     width, height = size
-    surface = video_kit.skia.Surface(width, height)
+    surface = video_kit.surface(width, height)
     canvas = surface.getCanvas()
     theme = video_kit.Theme.from_profile(profile)
     video_kit.CACHE = folder / "cache" / "images"
@@ -418,7 +418,7 @@ def _grid(painter: Painter, tiles: list[tuple[TimedScene, float, str]], target: 
     tile_w = 480 if painter.width > painter.height else 270
     tile_h = round(tile_w * painter.height / painter.width)
     rows = (len(tiles) + columns - 1) // columns
-    board = skia.Surface(tile_w * columns, (tile_h + 34) * rows)
+    board = video_kit.surface(tile_w * columns, (tile_h + 34) * rows)
     canvas = board.getCanvas()
     canvas.clear(skia.ColorSetRGB(8, 10, 14))
     font = video_kit.Frame(canvas, 1, 1, 0, 0, [], painter.theme).font(16 if tile_w < 400 else 18, "semibold")

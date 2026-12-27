@@ -575,15 +575,22 @@ def _svg_png(source: Path, width: int, height: int) -> Path:
     dom = skia.SVGDOM.MakeFromStream(skia.Stream.MakeFromFile(str(source)))  # text needs rsvg-convert
     size = dom.containerSize()
     scale = 2 * max(width / max(size.width(), 1), height / max(size.height(), 1))
-    surface = skia.Surface(max(1, round(size.width() * scale)), max(1, round(size.height() * scale)))
-    canvas = surface.getCanvas()
+    picture = surface(max(1, round(size.width() * scale)), max(1, round(size.height() * scale)))
+    canvas = picture.getCanvas()
     canvas.scale(scale, scale)
     dom.render(canvas)
-    surface.makeImageSnapshot().save(str(target), skia.kPNG)
+    picture.makeImageSnapshot().save(str(target), skia.kPNG)
     return target
 
 
 # ----------------------------------------------------------------------------- what frames every scene
+
+
+def surface(width: int, height: int) -> skia.Surface:
+    """A picture to draw on, its pixels always in RGBA order: skia's native order is BGRA on Linux and Windows,
+    and ffmpeg reads the frames as rgba."""
+    info = skia.ImageInfo.Make(width, height, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType)
+    return skia.Surface.MakeRaster(info)
 
 
 def background(canvas: skia.Canvas, width: int, height: int, theme: Theme) -> None:

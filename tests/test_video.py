@@ -231,7 +231,9 @@ def test_a_frame_has_the_theme_the_watermark_and_the_caption(blog):
     version = script.versions["short"]
     timed = render.timeline(version, manifests["short"])
     painter = render.Painter(blog, folder, version, timed, {}, captions=True, size=(270, 480))
-    pixels = painter.draw_scene(timed[0], timed[0].cues[0].start + 0.5).toarray()
+    frame = painter.draw_scene(timed[0], timed[0].cues[0].start + 0.5)
+    assert frame.imageInfo().colorType() == render.video_kit.skia.ColorType.kRGBA_8888_ColorType  # ffmpeg reads rgba
+    pixels = frame.toarray()
     assert pixels.shape == (480, 270, 4)
     assert tuple(pixels[2, 2, :3]) == pytest.approx((12, 16, 22), abs=3)  # the gradient's top left
     caption_band = pixels[int(480 * 0.62) : int(480 * 0.72), 60:210, :3]
