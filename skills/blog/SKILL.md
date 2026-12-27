@@ -1,8 +1,8 @@
 ---
 name: blog
-description: Montaigne's entry point — lists the blog commands and the post pipeline, and routes a request such as "/montaigne:blog social my-post" to the right skill (onboarding, advisor, idea, planner, research, writer, illustrator, review, refresh, calendar, kpi, medium-importer, medium-mirror, social, style).
+description: Montaigne's entry point — lists the blog commands and the post pipeline, and routes a request such as "/montaigne:blog social my-post" to the right skill (onboarding, advisor, idea, planner, research, writer, illustrator, review, refresh, calendar, kpi, medium-importer, medium-mirror, social, video, style).
 disable-model-invocation: true
-argument-hint: "[onboarding|advisor|idea|planner|research|write|illustrate|review|refresh|calendar|kpi|medium-importer|medium-mirror|social|style] [topic or slug]"
+argument-hint: "[onboarding|advisor|idea|planner|research|write|illustrate|review|refresh|calendar|kpi|medium-importer|medium-mirror|social|video|style] [topic or slug]"
 ---
 
 # Montaigne — a blog engine
@@ -33,6 +33,7 @@ style guide; every other skill needs them.
 | `/montaigne:medium-importer` | Import an article from Medium |
 | `/montaigne:medium-mirror <slug>` | Mirror a published post on Medium |
 | `/montaigne:social <slug>` | Promote a post on the enabled channels |
+| `/montaigne:video <slug> [slug…]` | Turn posts into a long video and a short, ready to upload |
 | `/montaigne:style` | Apply, explain or update the style guide |
 
 The skills also start on their own when a request matches them ("evaluate this idea",
@@ -55,6 +56,7 @@ idea → planner → research → writer → illustrator → review → publish 
 | 7. Publish | review | the post in `<posts_dir>`; `published`; commit, push, deploy |
 | 8. Mirror on Medium | medium-mirror | only when Medium mirroring is on in the profile |
 | 9. Promote | social | one post per enabled channel, ready to publish |
+| 10. Video (optional) | video | a script to approve, then a long video for YouTube and a vertical short |
 
 ## After publishing
 
@@ -87,6 +89,7 @@ idea → planner → research → writer → illustrator → review → publish 
 | `medium-importer`, `import` | medium-importer |
 | `medium-mirror`, `mirror` | medium-mirror |
 | `social` | social |
+| `video`, `youtube`, `short` | video |
 | `style` | style |
 
 If `.montaigne/profile.yml` is missing in the current project, start with the onboarding

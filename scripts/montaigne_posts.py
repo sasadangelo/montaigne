@@ -305,6 +305,9 @@ UTM_MEDIUM = {
     "substack": "email",
     "newsletter": "email",
     "medium": "referral",
+    "youtube": "video",
+    "shorts": "video",
+    "tiktok": "social",
 }
 
 

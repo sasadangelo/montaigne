@@ -103,6 +103,8 @@ tool is available, use it for the choices (language, channels, style source).
 | `linkedin` | — | |
 | `instagram` | — | |
 | `facebook` | — | |
+| `youtube` | — | The long video from `/montaigne:video`; needs ffmpeg |
+| `shorts` | — | The vertical short from `/montaigne:video` |
 
 Every channel is listed in the profile, disabled ones with `enabled: false`, so it can be
 turned on later.

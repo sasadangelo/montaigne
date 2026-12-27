@@ -92,10 +92,12 @@ channels:
   linkedin:  { enabled: false }
   instagram: { enabled: false }
   facebook:  { enabled: false }
+  youtube:   { enabled: false }
+  shorts:    { enabled: false }
 ```
 
-- **Enabled** channels get content from the social skill and count as missing in the
-  calendar's distribution report.
+- **Enabled** channels get content from the social skill (`youtube` and `shorts` from the video
+  skill) and count as missing in the calendar's distribution report.
 - **Disabled** channels are ignored, but keep their flags in the roadmap, so you can enable one
   later without editing old entries.
 
@@ -189,6 +191,39 @@ When you confirm a channel is done, the skill sets its flag in the roadmap.
 **Link previews:** X, LinkedIn, Facebook and Substack show no image for an SVG. On Jekyll, the
 `social_image.rb` plugin (offered by the onboarding) serves a PNG copy of SVG hero images in the
 preview tags.
+
+### Videos
+
+`/montaigne:video <slug> [slug…]` turns one or more published posts into two videos: a long
+explainer for YouTube (16:9, six to eight minutes, with chapters and a subtitle file) and a
+vertical short (9:16, under a minute, captions burned in) for YouTube Shorts, Instagram Reels,
+TikTok, Facebook, LinkedIn and X. It goes in five steps, and stops for you twice:
+
+1. **The script.** Montaigne writes `.montaigne/video/<video>/script.md`: one scene per
+   paragraph, what you see, and every line the voice says. The short has a script of its own,
+   written for a feed, not cut from the long one. You read it, ask for changes, and approve it.
+2. **The voice.** [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) by default: free, runs on
+   your computer, and downloads its model (about 350 MB) the first time. With
+   `video.voice.engine: polly` it uses Amazon Polly's generative voices, which sound more natural
+   and cost about $30 per million characters (a six-minute video is about 7,000): Montaigne says
+   the cost first, and uses your AWS profile (`aws configure`), never keys you paste. `voice.py
+   --samples` lets you hear a few voices before you choose. Words the voice gets wrong go in the
+   script's *Pronunciation* list.
+3. **The scenes.** Montaigne draws each scene in Python, in your blog's colours, with the
+   diagrams of your post where they fit, and shows you a contact sheet and a low-resolution
+   preview. You ask for changes to the style or to a scene.
+4. **The render.** Both MP4s, the subtitles (`.srt`), the chapters for YouTube's description and
+   the thumbnails for the video and the Short (drawn for them: a few huge words, not a frame), in
+   `videos/<video>/` at your blog's root, where Finder shows them (`video.out` in the profile).
+5. **The upload.** For each platform, the title, the description with the post's tagged link,
+   and the tags, copied for you; the file shown in Finder and the upload page opened. You upload
+   and publish; when you say it is done, the roadmap records it.
+
+It needs [ffmpeg](https://ffmpeg.org) and `rsvg-convert` (librsvg: `brew install ffmpeg librsvg`
+on macOS). Add `.montaigne/video/*/audio/`, `.montaigne/video/*/cache/` and `videos/` to
+`.gitignore`, and `videos` to the `exclude:` list of Jekyll's `_config.yml` so the site does not
+publish it: the script and the scenes are worth keeping, the media are not. The `video:` section of the profile
+sets the voice, its speed and the colours.
 
 ## 8. Medium
 

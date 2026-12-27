@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+- **Videos from posts.** `/montaigne:video <slug> [slug…]` turns one or more published posts into
+  a long explainer for YouTube (16:9, with chapters and a subtitle file) and a vertical short
+  (9:16, captions burned in) for YouTube Shorts, Reels, TikTok, Facebook, LinkedIn and X. The
+  skill writes the script (`.montaigne/video/<video>/script.md`, the short written on its own)
+  and stops for the author's approval; then the voice, the scenes and a preview, and stops again
+  for the style; then the render and, platform by platform, the upload prepared for a click.
+  - `storyboard.py` reads the script: versions, scenes, spoken lines, pronunciations, a length
+    estimate.
+  - `voice.py` speaks each line once and reuses it while it is unchanged: Kokoro by default
+    (free, on the computer, the model downloaded the first time), or Amazon Polly's generative
+    voices with `video.voice.engine: polly` (the cost is said first; the AWS profile, never keys).
+    `--samples` to hear a few voices.
+  - `video_kit.py` is the drawing kit, on skia: the theme from the profile, easings, text,
+    cards, arrows, the post's SVG figures, captions in the safe area of a vertical video.
+  - `render.py` times the scenes on the voice, mixes the audio, levels it to the loudness of
+    spoken videos (-16 LUFS: a voice engine's clips are often far quieter, and the platforms turn
+    loud videos down but never quiet ones up), and encodes the MP4s through ffmpeg, with the
+    `.srt`, YouTube's chapters and the thumbnails, 1280×720 for the video and 1080×1920 for the
+    Short (`THUMBNAIL` in scenes.py, a few huge words drawn for each version, or else the title;
+    `--thumbnail` makes them alone). `--sheet` (every scene complete), `--lines` (a scene line by
+    line, as it builds), `--still` and `--preview` check the scenes before the full render.
+    The finished files go to `videos/<video>/` at the blog's root, a folder Finder shows
+    (`video.out`; git-ignored, and left out of the site with Jekyll's `exclude`), while the
+    script, the scenes and the clips stay in `.montaigne/video/<video>/`.
+  - `publish.py` copies each platform's text, shows the file and opens the upload page.
+- **The video channels.** The profile lists `youtube` and `shorts`, so the roadmap keeps their
+  flags and the calendar counts the videos still to make; tagged links use `utm_medium=video`.
+
 ## 0.1.4 — 2026-12-21
 
 - **Tests and CI.** The scripts have pytest tests in `tests/`: a small Jekyll blog with a profile

@@ -61,7 +61,7 @@
   <img class="demo" src="assets/demo-calendar.gif" width="900" height="569" loading="lazy" alt="Montaigne /montaigne:calendar demo: the blog's roadmap shown by status, with the series and the planned posts">
 
   <h2 id="install">Install</h2>
-  <img class="scene" src="assets/install.svg" width="1200" height="420" loading="lazy" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's sixteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
+  <img class="scene" src="assets/install.svg" width="1200" height="420" loading="lazy" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's seventeen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
   <p>You need <a href="https://claude.com/claude-code">Claude Code</a>, a <strong>Jekyll</strong> blog in a Git repository (other platforms are planned), and <a href="https://docs.astral.sh/uv/"><code>uv</code></a> to run the helper scripts: it installs their Python dependencies by itself.</p>
   <pre>claude plugin marketplace add sasadangelo/montaigne
 claude plugin install montaigne@montaigne</pre>
@@ -79,7 +79,7 @@ claude plugin install montaigne@montaigne</pre>
   </ul>
 
   <h2 id="commands">Commands</h2>
-  <p>Sixteen commands in five groups. Open one to see what is inside; <code>/montaigne:blog</code> lists them all, and the skills also start on their own when a request matches them (“evaluate this idea”, “what is not distributed yet?”).</p>
+  <p>Seventeen commands in five groups. Open one to see what is inside; <code>/montaigne:blog</code> lists them all, and the skills also start on their own when a request matches them (“evaluate this idea”, “what is not distributed yet?”).</p>
 
   <details>
     <summary><strong>Set up</strong> (3 commands)</summary>
@@ -108,11 +108,12 @@ claude plugin install montaigne@montaigne</pre>
     </ul>
   </details>
   <details>
-    <summary><strong>Promote</strong> (3 commands)</summary>
+    <summary><strong>Promote</strong> (4 commands)</summary>
     <ul>
       <li><code>/montaigne:social &lt;slug&gt;</code>: One post per enabled channel, opened ready to publish</li>
       <li><code>/montaigne:medium-mirror &lt;slug&gt;</code>: Mirror a published post on Medium</li>
       <li><code>/montaigne:medium-importer</code>: Import an article you published on Medium</li>
+      <li><code>/montaigne:video &lt;slug&gt; [slug…]</code>: Turn one or more posts into videos: a script you approve, a natural voice (free, or Amazon Polly), animated scenes, a long version for YouTube and a vertical short for Shorts, Reels, X and LinkedIn, ready to upload</li>
     </ul>
   </details>
   <details>
@@ -134,7 +135,7 @@ claude plugin install montaigne@montaigne</pre>
     <tr><td>5. Illustrate</td><td><code>illustrator</code></td><td>Hero image and diagrams as hand-drawn SVG</td><td></td></tr>
     <tr><td>6. Review</td><td><code>review</code></td><td>Measured checks, a fact check, an on-page SEO check, a prioritised fix list and a quality score; the fixes you approve</td><td></td></tr>
     <tr><td>7. Publish</td><td><code>review</code></td><td>The post moved to your posts folder, the series index updated, links from older posts</td><td><code>published</code></td></tr>
-    <tr><td>8. Promote</td><td><code>social</code>, <code>medium-mirror</code></td><td>One post per channel, ready for a click</td><td><code>distributed</code></td></tr>
+    <tr><td>8. Promote</td><td><code>social</code>, <code>medium-mirror</code>, <code>video</code></td><td>One post per channel, ready for a click; a long video and a short</td><td><code>distributed</code></td></tr>
   </table>
   </div>
 

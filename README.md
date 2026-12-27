@@ -73,7 +73,7 @@ Look at the editorial calendar: the posts by status, the series, and what comes 
 
 ## Install
 
-<img src="docs/assets/install.svg" width="100%" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's sixteen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
+<img src="docs/assets/install.svg" width="100%" alt="Installing Montaigne in Claude Code: you type claude plugin marketplace add sasadangelo/montaigne, then claude plugin install montaigne@montaigne; the plugin's seventeen skills appear one by one, with the researcher agent and two Jekyll plugins, and the first command is /montaigne:onboarding.">
 
 You need [Claude Code](https://claude.com/claude-code), a **Jekyll** blog in a Git repository
 (other platforms are planned), and [`uv`](https://docs.astral.sh/uv/) to run the helper scripts:
@@ -109,7 +109,7 @@ and follow the pipeline: `idea → planner → research → writer → illustrat
 
 ## Commands
 
-Sixteen commands in five groups. Open one to see what is inside; `/montaigne:blog` lists them
+Seventeen commands in five groups. Open one to see what is inside; `/montaigne:blog` lists them
 all, and the skills also start on their own when a request matches them ("evaluate this idea",
 "what is not distributed yet?").
 
@@ -146,12 +146,13 @@ all, and the skills also start on their own when a request matches them ("evalua
 </details>
 
 <details>
-<summary><b>Promote</b> (3 commands)</summary>
+<summary><b>Promote</b> (4 commands)</summary>
 <br>
 
 - <code>/montaigne:social &lt;slug&gt;</code>: One post per enabled channel, opened ready to publish
 - <code>/montaigne:medium-mirror &lt;slug&gt;</code>: Mirror a published post on Medium
 - <code>/montaigne:medium-importer</code>: Import an article you published on Medium
+- <code>/montaigne:video &lt;slug&gt; [slug…]</code>: Turn one or more posts into videos: a script you approve, a natural voice (free, or Amazon Polly), animated scenes, a long version for YouTube and a vertical short for Shorts, Reels, X and LinkedIn, ready to upload
 
 </details>
 
@@ -175,7 +176,7 @@ all, and the skills also start on their own when a request matches them ("evalua
 | 5. Illustrate | `illustrator` | Hero image and diagrams as hand-drawn SVG | |
 | 6. Review | `review` | Measured checks, a fact check, an on-page SEO check, a prioritised fix list and a quality score; the fixes you approve | |
 | 7. Publish | `review` | The post moved to your posts folder, the series index updated, links from older posts | `published` |
-| 8. Promote | `social`, `medium-mirror` | One post per channel, ready for a click | `distributed` |
+| 8. Promote | `social`, `medium-mirror`, `video` | One post per channel, ready for a click; a long video and a short | `distributed` |
 
 <details>
 <summary><b>See a review</b>: the scorecard the review returns</summary>

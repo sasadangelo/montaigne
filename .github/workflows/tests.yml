@@ -28,5 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - name: Video tools  # the video skill renders through ffmpeg and draws with skia (OpenGL, fontconfig)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg librsvg2-bin libegl1 libgl1 fontconfig
       - name: Test
         run: uvx --python ${{ matrix.python }} --with-requirements tests/requirements.txt pytest

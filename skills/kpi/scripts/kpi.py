@@ -92,6 +92,7 @@ SOURCE_CHANNELS = {
     "hacker news": ["news.ycombinator.com", "hn"],
     "dev.to": ["dev.to"],
     "youtube": ["youtube.com", "youtu.be", "youtube"],
+    "shorts": ["shorts"],
     "telegram": ["t.me", "telegram", "telegram.org"],
     "whatsapp": ["whatsapp", "wa.me", "l.wl.co", "whatsapp.com"],
     "mastodon": ["mastodon.social", "mastodon"],

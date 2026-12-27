@@ -215,6 +215,19 @@ The scripts that check posts and the blog:
 
 They print Markdown for the skill to read, or JSON with `--json`.
 
+The video skill's scripts make media rather than reports:
+
+| Script | Reads | Makes |
+| --- | --- | --- |
+| `skills/video/scripts/storyboard.py` | `<video.dir>/<video>/script.md` | the versions, scenes and spoken lines; a word count and a length estimate |
+| `skills/video/scripts/voice.py` | the approved script, `video.voice` in the profile | one audio clip per line (Kokoro or Amazon Polly, reused while the line is unchanged), `audio/manifest-<version>.json` with their lengths |
+| `skills/video/scripts/video_kit.py` | (imported by the scenes) | the drawing kit on skia: the theme from the profile, the `Frame` API, easings, captions |
+| `skills/video/scripts/render.py` | the script, the manifest, the video's `scenes.py` | the timeline, the audio track, the MP4 through ffmpeg, the `.srt`, YouTube's chapters and thumbnail; contact sheets, stills and previews |
+| `skills/video/scripts/publish.py` | a platform and the text on stdin | the text copied, the file shown, the upload page opened |
+
+Each video's scenes are a `scenes.py` written for it with `video_kit` (the skill starts from
+`skills/video/templates/scenes.py`, and `skills/video/references/scenes.md` documents the API).
+
 Scripts take text on stdin (skills pass it with a quoted heredoc, `<<'EOF'`, which needs no
 escaping), print what they did, and exit non-zero with a clear message on error.
 
@@ -261,6 +274,9 @@ uvx ruff check --fix .
   pages runs with its offline option, or with a fake. `test_signup.py` runs the sign-up include's
   script in Node with a minimal DOM, and is skipped where Node is missing (GitHub's runners have
   it); keep Liquid out of the include's script, in the script tag's `data-` attributes.
+  `test_video.py` speaks with a fake engine (a tone as long as the line), so Kokoro's model is
+  never downloaded; it draws real frames with skia, and its full render is skipped where ffmpeg
+  is missing.
 - GitHub Actions runs ruff and the tests on every push and pull request
   (`.github/workflows/tests.yml`), on Python 3.10 and the latest.
 - Scripts on a real blog: run them on a test blog with a profile (for example a copy of a real

@@ -68,6 +68,22 @@ kpi:
   signup_event: newsletter_signup       # the GA4 event of a newsletter sign-up (the Jekyll include sends it)
   dir: .montaigne/kpi                   # the monthly figures (add it to .gitignore)
 
+# Videos from posts: a YouTube explainer and a vertical short (/montaigne:video).
+video:
+  dir: .montaigne/video                 # one folder per video: script, scenes, texts (audio/ and cache/ in .gitignore)
+  out: videos                           # the finished MP4s and .srt, seen in Finder (in .gitignore, and Jekyll's exclude)
+  voice:
+    engine: kokoro                      # kokoro: free, on this computer; polly: Amazon Polly, paid
+    kokoro: ""                          # a Kokoro voice, e.g. am_michael; "": one for blog.language
+    polly: ""                           # a Polly generative voice, e.g. Matthew; "": Matthew in English
+    polly_region: eu-west-2
+    speed: 1.0
+  theme:                                # the videos' look; empty values keep the dark default
+    background: ["#0c1016", "#192232"] # a diagonal gradient, or one colour
+    accents: []                         # [] : illustrations.palette, else violet, blue, teal, amber…
+    font: ""                            # a font family installed on this computer; "": Inter, Helvetica Neue, Arial…
+  watermark: ""                         # top left of every frame; "": the blog's host
+
 # Distribution channels. Only channels with enabled: true are offered by the
 # social skill and counted as missing by the calendar. The roadmap keeps a
 # distributed flag for every channel listed here.
@@ -87,4 +103,8 @@ channels:
   instagram:
     enabled: false
   facebook:
+    enabled: false
+  youtube:                              # the long video, made by /montaigne:video (not the social skill)
+    enabled: false
+  shorts:                               # the vertical short: YouTube Shorts, Reels, TikTok, LinkedIn, X
     enabled: false
