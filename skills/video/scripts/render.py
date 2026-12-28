@@ -11,7 +11,11 @@ drawings of the scenes (video_kit.py). Each scene lasts as long as its spoken li
 them; a scene scenes.py does not draw yet shows its title and what it should show. ffmpeg encodes the frames
 with the voice into <video.out>/<video>/<video>-<version>.mp4 (default videos/<video>/, a folder Finder shows).
 The long version keeps its captions apart, in an .srt file for YouTube; the others have them burned in, for
-phones without sound.
+phones without sound, and need none.
+
+<video.out>/<video>/ holds only what is uploaded: the MP4s, the long version's .srt and the thumbnails. The chapters
+(<video>-chapters.txt, for the YouTube description) go beside publish.md in <video.dir>/<video>/; what is made only
+to look at (the sheets, the scenes line by line, the stills, the previews) in its cache/.
 
 Usage:
   uv run render.py <video>                          # every version with a voice
@@ -510,6 +514,7 @@ def render(profile: Profile, video: str, args: list[str], log=print) -> list[Pat
         raise RenderError("the script is not approved yet (status: approved in its front matter), or pass --draft")
     folder = storyboard.video_dir(profile, script.video)
     out, made = storyboard.out_dir(profile, script.video), []
+    checks = folder / "cache"  # sheets, line by line, stills and previews: to look at, never to publish
     wanted = _option(args, "--version")
     if wanted and wanted not in script.versions:
         raise RenderError(f"no version '{wanted}' in the script: {', '.join(script.versions)}")
@@ -541,16 +546,16 @@ def render(profile: Profile, video: str, args: list[str], log=print) -> list[Pat
             if scene is None:
                 raise RenderError(f"no scene {number} in '{name}'")
             made.append(
-                still(painter, scene, float(at or 0), out / "stills" / f"{name}-{int(number):02d}-{at or 0}.png")
+                still(painter, scene, float(at or 0), checks / "stills" / f"{name}-{int(number):02d}-{at or 0}.png")
             )
             continue
         if "--sheet" in args:
-            made.append(sheet(painter, timed, out / f"{script.video}-{name}-sheet.png"))
+            made.append(sheet(painter, timed, checks / f"{script.video}-{name}-sheet.png"))
             continue
         if "--lines" in args:
             numbers = _numbers(_option(args, "--lines", "1"))
             for scene in (s for s in timed if s.scene.number in numbers):
-                made.append(lines(painter, scene, out / f"{script.video}-{name}-lines-{scene.scene.number:02d}.png"))
+                made.append(lines(painter, scene, checks / f"{script.video}-{name}-lines-{scene.scene.number:02d}.png"))
             continue
         chosen = timed
         if "--scenes" in args or "--preview" in args:
@@ -558,7 +563,7 @@ def render(profile: Profile, video: str, args: list[str], log=print) -> list[Pat
             chosen = [s for s in timed if s.scene.number in numbers] or timed[:2]
         audio = audio_track(folder, timed, folder / "cache" / f"voice-{name}.wav")
         preview = chosen is not timed
-        target = out / (f"{script.video}-{name}-preview.mp4" if preview else f"{script.video}-{name}.mp4")
+        target = checks / f"{script.video}-{name}-preview.mp4" if preview else out / f"{script.video}-{name}.mp4"
         length = chosen[-1].end - chosen[0].start
         minutes, seconds = divmod(round(length), 60)
         size = f"{painter.width}×{painter.height}"
@@ -568,9 +573,10 @@ def render(profile: Profile, video: str, args: list[str], log=print) -> list[Pat
         )
         made.append(encode(painter, chosen, audio, target, fps, quick=preview, log=log))
         if not preview:
-            made.append(_write(out / f"{script.video}-{name}.srt", srt(timed)))
+            if not captions:  # burned-in captions need no subtitle track: it would show the same words twice
+                made.append(_write(out / f"{script.video}-{name}.srt", srt(timed)))
             if name == "long":
-                made.append(_write(out / f"{script.video}-chapters.txt", chapters(timed)))
+                made.append(_write(folder / f"{script.video}-chapters.txt", chapters(timed)))
             made.append(poster(name))
     return made
 

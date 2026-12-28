@@ -18,8 +18,11 @@ Platforms: youtube, shorts (YouTube Shorts), x, linkedin, facebook, instagram, t
 Options:
   --file PATH   the video to upload: shown in the file manager
   --open        open the upload page (otherwise only copy and print what to do)
+
+shorts needs the long video's YouTube address in the text: every Short sends to its long video.
 """
 
+import re
 import subprocess
 import sys
 import webbrowser
@@ -53,6 +56,11 @@ def reveal(path: Path) -> bool:
         return False
 
 
+def links_long_video(text: str) -> bool:
+    """True when the text links to a YouTube video and has no [link …] placeholder left."""
+    return bool(re.search(r"(youtube\.com/watch\?v=|youtu\.be/)[\w-]{6,}", text)) and not re.search(r"\[link\b", text)
+
+
 def main() -> None:
     argv = sys.argv[1:]
     if not argv or argv[0] not in PAGES:
@@ -65,6 +73,11 @@ def main() -> None:
         print(f"ERROR: no video at {file}: render it first (render.py)", file=sys.stderr)
         sys.exit(1)
     text = sys.stdin.read().strip() if not sys.stdin.isatty() else ""
+    if platform == "shorts" and not links_long_video(text):
+        print("ERROR: the Short's description must link to the long video: upload the long video first and put its "
+              "YouTube address (youtube.com/watch?v=… or youtu.be/…) in the text, not a [link …] placeholder",
+              file=sys.stderr)  # fmt: skip
+        sys.exit(1)
     copied = bool(text) and copy(text)
     if "--open" in argv:
         if file is not None:

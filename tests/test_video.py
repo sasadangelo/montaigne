@@ -290,10 +290,12 @@ def test_the_render_makes_the_videos_captions_chapters_and_a_sheet(blog):
         "docker-volumes-long.srt",
         "docker-volumes-short-thumbnail.jpg",
         "docker-volumes-short.mp4",
-        "docker-volumes-short.srt",
         "docker-volumes-thumbnail.jpg",
-    ]
-    assert {p.parent for p in made} == {storyboard.out_dir(blog, "docker-volumes")}  # seen in Finder, not hidden
+    ]  # no .srt for the short: its captions are burned in
+    uploads = {p.parent for p in made if not p.name.endswith("-chapters.txt")}
+    assert uploads == {storyboard.out_dir(blog, "docker-volumes")}  # only what is uploaded, seen in Finder
+    chapters = next(p for p in made if p.name.endswith("-chapters.txt"))
+    assert chapters.parent == storyboard.video_dir(blog, "docker-volumes")  # beside publish.md
     assert storyboard.out_dir(blog, "docker-volumes") == blog.root / "videos" / "docker-volumes"
     long = next(p for p in made if p.name == "docker-volumes-long.mp4")
     with wave.open(str(storyboard.video_dir(blog, "docker-volumes") / "cache" / "voice-long.wav")) as track:
@@ -301,6 +303,7 @@ def test_the_render_makes_the_videos_captions_chapters_and_a_sheet(blog):
     assert long.stat().st_size > 10_000
     sheet = render.render(blog, "docker-volumes", ["--sheet", "--version", "long"], log=lambda _: None)
     assert sheet[0].name == "docker-volumes-long-sheet.png" and sheet[0].stat().st_size > 1000
+    assert sheet[0].parent == storyboard.video_dir(blog, "docker-volumes") / "cache"  # checks stay out of videos/
     poster = next(p for p in made if p.name == "docker-volumes-thumbnail.jpg")
     image = render.video_kit.skia.Image.open(str(poster))
     assert (image.width(), image.height()) == render.THUMBNAIL_SIZE and poster.read_bytes()[:2] == b"\xff\xd8"

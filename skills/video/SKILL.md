@@ -20,7 +20,9 @@ A video's sources and working files live in `<video.dir>/<video>/` (default
 | `<video.dir>/<video>/audio/` | one clip per spoken line and `manifest-<version>.json` (voice.py) |
 | `<video.dir>/<video>/scenes.py` | the drawing of every scene (video_kit) |
 | `<video.dir>/<video>/publish.md` | the texts for each platform |
-| `<video.out>/<video>/` | `<video>-long.mp4`, `<video>-short.mp4`, their `.srt`, `<video>-chapters.txt`, sheets and stills |
+| `<video.dir>/<video>/<video>-chapters.txt` | YouTube's chapters, for the long video's description |
+| `<video.dir>/<video>/cache/` | what is made only to look at: the sheets, the scenes line by line, the stills, the previews |
+| `<video.out>/<video>/` | only what is uploaded: `<video>-long.mp4`, `<video>-short.mp4`, `<video>-long.srt`, the thumbnails |
 
 ## Step 0 — Load the profile and check the tools
 
@@ -73,10 +75,12 @@ spoken lines, **one per line** (each is a caption and an audio clip; keep it und
   say in the notes what was cut.
 - It ends with the recap and where to go next (the post, the next video of the series).
 
-**Short** (`## Short`, vertical 9:16): 30–60 seconds, 75–150 words, 3–5 scenes, written on its
-own, not cut from the long one: a question or a surprise in the first two seconds, one turn, one
-answer, understandable without sound (the captions are burned in). Another version (`## X`, a
-16:9 clip under 140 seconds for X and LinkedIn) only when the author asks.
+**Short** (`## Short`, vertical 9:16): up to 140 seconds (X's limit for a video; Shorts take up
+to three minutes), about 75–330 words, 3–8 scenes; use the time to explain, not to pad. Written on
+its own, not cut from the long one: a question or a surprise in the first two seconds, then the
+idea step by step, understandable without sound (the captions are burned in). It always sends to
+the long video: the last scene points to the full episode, in the voice and on screen. Another
+version (`## X`, a 16:9 clip under 140 seconds for X and LinkedIn) only when the author asks.
 
 **Facts**: every name, date and figure from the posts. In `## Notes` list: what the script says
 differently from the post, what was cut, what a scene only illustrates (a curve, a board, a
@@ -142,7 +146,8 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/video/scripts/render.py <video> --preview --
 ```
 
 Check the thumbnails the same way (`render.py <video> --thumbnail`), then give the author the
-preview (`<video.out>/<video>/<video>-long-preview.mp4`), the sheet and the thumbnails. **Stop** for
+preview (`<video.dir>/<video>/cache/<video>-long-preview.mp4`), the sheet (in the same `cache/`) and the
+thumbnails (`<video.out>/<video>/`). **Stop** for
 their opinion on the style before the whole video.
 
 ## Step 5 — The videos
@@ -152,9 +157,10 @@ uv run ${CLAUDE_PLUGIN_ROOT}/skills/video/scripts/render.py <video>
 ```
 
 Every version with a voice, in `<video.out>/<video>/`: `<video>-long.mp4` (1920×1080, captions
-in `<video>-long.srt` to upload to YouTube), `<video>-short.mp4` (1080×1920, captions burned in),
-`<video>-chapters.txt`, and the thumbnails `<video>-thumbnail.jpg` (1280×720) and
-`<video>-short-thumbnail.jpg` (1080×1920), made again with every full render. Report the files, their lengths, the chapters, and what to
+in `<video>-long.srt` to upload to YouTube), `<video>-short.mp4` (1080×1920, captions burned in, so
+no `.srt`), and the thumbnails `<video>-thumbnail.jpg` (1280×720) and `<video>-short-thumbnail.jpg`
+(1080×1920), made again with every full render. The chapters go to
+`<video.dir>/<video>/<video>-chapters.txt`, beside publish.md. Report the files, their lengths, the chapters, and what to
 check when watching: the pronunciations, the scenes with illustrative shapes, the pace.
 
 The author's changes: a spoken line → edit `script.md`, `voice.py`, `render.py`; a drawing →
@@ -173,11 +179,13 @@ Write `publish.md` in the blog's language, one section per platform:
 
 - **YouTube** (the long video): a title under 70 characters that promises the answer; a
   description whose first two lines say what the viewer learns, then the post's tagged link,
-  the chapters (`<video>-chapters.txt`), the posts and videos it continues; 5–10 tags. After
+  the chapters (`<video.dir>/<video>/<video>-chapters.txt`), the posts and videos it continues; 5–10 tags. After
   the upload: *Subtitles → Upload file* with the `.srt`, and *Thumbnail → Upload file* with
   `<video>-thumbnail.jpg` (a channel uploads its own thumbnails once its phone number is verified).
-- **Shorts** (the short on YouTube): a title with the hook, the long video's link in the
-  description, the long video as its *related video*; *Thumbnail → Upload file* with
+- **Shorts** (the short on YouTube): a title with the hook; the description always links to the
+  long video (its YouTube address, not a placeholder), and the long video is its *related video*.
+  So the long video is uploaded first: ask the author for its address, put it in `publish.md`
+  (Shorts and X), then prepare the Short; *Thumbnail → Upload file* with
   `<video>-short-thumbnail.jpg` (YouTube Studio, desktop or app). No `.srt` on the Short: its
   captions are burned in, and a subtitle track would show the same words twice.
 - **X**: under 280 characters with the hook; the link to the long video or the post in the first
@@ -196,7 +204,8 @@ EOF
 ```
 
 (`shorts`, `instagram`, `facebook`, `tiktok` take the short; `x` and `linkedin` the short, or the
-X version when there is one.) It copies the text, shows the file to drag in, and opens the upload
+X version when there is one. `shorts` refuses a text without a link to a YouTube video, or with a
+`[link …]` placeholder: the long video's address goes in first.) It copies the text, shows the file to drag in, and opens the upload
 page; the author publishes.
 
 When the author confirms a video is published, set the post's roadmap entry `distributed.youtube`

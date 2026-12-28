@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Only the uploads in `videos/<video>/`.** The finished folder holds what goes online: the two
+  MP4s, the long video's `.srt` and the two thumbnails. The short gets no `.srt` (its captions are
+  burned in); the chapters go beside `publish.md`; sheets, lines, stills and previews go to
+  `.montaigne/video/<video>/cache/`.
+- **Every Short sends to its long video.** The short's script ends on the full episode, the long
+  video is uploaded first, and `publish.py shorts` refuses a text without the long video's
+  YouTube address (or with a `[link …]` placeholder left).
+- **Longer shorts.** A short may run up to 140 seconds (X's limit for a video), 3–8 scenes, to
+  explain the idea step by step.
+
 ## 0.1.5 — 2026-12-27
 
 - **Videos from posts.** `/montaigne:video <slug> [slug…]` turns one or more published posts into

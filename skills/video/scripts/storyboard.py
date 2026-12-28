@@ -193,12 +193,12 @@ def parse(text: str, path: Path, profile_language: str = "en") -> Script:
 
 
 def video_dir(profile: Profile, video: str) -> Path:
-    """The video's sources and working files: script.md, scenes.py, publish.md, audio/, cache/."""
+    """The video's sources and working files: script.md, scenes.py, publish.md, the chapters, audio/, cache/."""
     return profile.path_of("video.dir", ".montaigne/video") / video
 
 
 def out_dir(profile: Profile, video: str) -> Path:
-    """The finished files, in a folder the author sees in Finder: the MP4s, the .srt, the chapters, the sheets."""
+    """What is uploaded, in a folder the author sees in Finder: the MP4s, the long video's .srt, the thumbnails."""
     return profile.path_of("video.out", "videos") / video
 
 
