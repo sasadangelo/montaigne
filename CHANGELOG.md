@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 — 2026-12-28
 
 - **Only the uploads in `videos/<video>/`.** The finished folder holds what goes online: the two
   MP4s, the long video's `.srt` and the two thumbnails. The short gets no `.srt` (its captions are
@@ -11,6 +11,9 @@
   YouTube address (or with a `[link …]` placeholder left).
 - **Longer shorts.** A short may run up to 140 seconds (X's limit for a video), 3–8 scenes, to
   explain the idea step by step.
+- **The same colours on every system.** Video frames are drawn in RGBA order everywhere: on
+  Linux and Windows skia's native order is BGRA, and a video rendered there had its red and blue
+  swapped.
 
 ## 0.1.5 — 2026-12-27
 
